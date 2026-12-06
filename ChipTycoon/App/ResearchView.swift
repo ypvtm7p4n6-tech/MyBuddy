@@ -25,6 +25,7 @@ struct ResearchView: View {
                     }
                     Text("Meer teams en snellere resultaten krijg je door je lab uit te breiden (tab Secties).").font(.caption).foregroundStyle(.secondary)
                 }
+                FieldsCard()
                 Picker("Toon", selection: $filter) {
                     Text("Beschikbaar").tag(0)
                     Text("Alles").tag(1)

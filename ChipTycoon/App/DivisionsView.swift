@@ -50,6 +50,11 @@ struct DivisionsView: View {
             ActionButton(title: lvl == 0 ? "Bouwen" : "Uitbreiden", detail: money(g.divisionCost(d)), disabledReason: g.canBuild(d)) {
                 store.perform { $0.buildDivision(d.id) }
             }
+            if g.canBuild(d) == nil && d.maxLevel - lvl >= 3 {
+                ActionButton(title: "3 niveaus in één keer (staffelkorting)", detail: money(g.divisionCost(d, levels: 3)), disabledReason: nil) {
+                    store.perform { $0.buildDivision(d.id, levels: 3) }
+                }
+            }
             if lvl > 0 { entityPicker(g, what: d.id, current: g.divEnt[d.id] ?? 0) }
         }
     }

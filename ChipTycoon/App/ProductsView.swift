@@ -111,6 +111,8 @@ struct ProductCard: View {
 struct DesignerView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    var forContract: Int? = nil
+    init(forContract: Int? = nil) { self.forContract = forContract }
 
     @State private var segId = "pc"
     @State private var node = 0
@@ -146,6 +148,7 @@ struct DesignerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    if let c = contract(g) { contractCard(g, T, c) }
                     Card("Markt", icon: seg.icon) {
                         Picker("Segment", selection: $segId) {
                             ForEach(g.researchedSegments) { Text($0.name).tag($0.id) }
@@ -194,7 +197,8 @@ struct DesignerView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
                         let c = cfg(T)
-                        if store.perform({ $0.startProduct(name: name, seg: seg, cfg: c, test: test) }) { dismiss() }
+                        let cid = forContract
+                        if store.perform({ $0.startProduct(name: name, seg: seg, cfg: c, test: test, contractId: cid) }) { dismiss() }
                     }
                     .disabled(!g.preview(seg: seg, cfg: cfg(T), test: test).canLaunch)
                 }
@@ -206,11 +210,31 @@ struct DesignerView: View {
         .onAppear {
             if !ready {
                 ready = true
+                if let c = contract(g) { segId = c.seg; applyBest(); return }
                 segId = g.researchedSegments.max(by: { segVol($0, g.year) * segPrice($0, g.year) < segVol($1, g.year) * segPrice($1, g.year) })?.id ?? "pc"
                 applyBest()
             }
         }
         .onChange(of: segId) { _, _ in applyBest() }
+    }
+
+    private func contract(_ g: GameState) -> Contract? {
+        guard let id = forContract else { return nil }
+        return g.contracts.first { $0.id == id }
+    }
+
+    @ViewBuilder
+    private func contractCard(_ g: GameState, _ T: Tech, _ c: Contract) -> some View {
+        let pv = g.preview(seg: seg, cfg: cfg(T), test: test)
+        let fails = g.contractFailures(c, perf: pv.stats.perf, power: pv.stats.power, rel: pv.rel, arch: arch)
+        Card("Opdracht van \(c.client)", icon: "doc.text.magnifyingglass") {
+            Text("Het sample wordt gekeurd zodra het ontwerp klaar is. Voldoet het niet, dan wordt het afgekeurd.").font(.caption).foregroundStyle(.secondary)
+            if fails.isEmpty {
+                Label("Dit ontwerp voldoet aan alle eisen.", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.good)
+            } else {
+                ForEach(fails, id: \.self) { Label($0, systemImage: "xmark.octagon.fill").font(.caption).foregroundStyle(Theme.bad) }
+            }
+        }
     }
 
     @ViewBuilder
