@@ -5,6 +5,8 @@ struct NewGameView: View {
     @State private var name = "Mijn Chipbedrijf"
     @State private var era = 1971.0
     @State private var legal: Legal = .bv
+    @State private var difficulty: Difficulty = .normal
+    @State private var tempo: Tempo = .marathon
 
     private let eras: [(Double, String, String)] = [
         (1971, "1971 · De eerste microprocessor", "Begin klein met rekenmachinechips en beleef de hele geschiedenis."),
@@ -71,9 +73,23 @@ struct NewGameView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                Card("Spelmodus", icon: "timer") {
+                    ForEach(Tempo.allCases) { t in
+                        choice(t.title, t.blurb, tempo == t) { tempo = t }
+                    }
+                }
+
+                Card("Niveau", icon: "dial.medium") {
+                    Picker("Niveau", selection: $difficulty) {
+                        ForEach(Difficulty.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Text(difficulty.blurb).font(.caption).foregroundStyle(.secondary)
+                }
+
                 HStack {
                     Button {
-                        store.newGame(name: name, legal: legal, startYear: era)
+                        store.newGame(name: name, legal: legal, startYear: era, difficulty: difficulty, tempo: tempo)
                     } label: {
                         Text("Start spel").frame(maxWidth: .infinity)
                     }
@@ -95,5 +111,20 @@ struct NewGameView: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private func choice(_ title: String, _ blurb: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Text(blurb).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Theme.accent : .secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

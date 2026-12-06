@@ -26,10 +26,10 @@ struct ChipTycoonApp: App {
             }
             CommandMenu("Tijd") {
                 Button("Pauze") { store.speed = 0 }.keyboardShortcut(.space, modifiers: [])
-                Button("Snelheid 1") { store.speed = 1 }.keyboardShortcut("1")
-                Button("Snelheid 2") { store.speed = 2 }.keyboardShortcut("2")
-                Button("Snelheid 3") { store.speed = 3 }.keyboardShortcut("3")
-                Button("Snelheid 4") { store.speed = 4 }.keyboardShortcut("4")
+                Button("Snelheid 1") { store.setSpeed(1) }.keyboardShortcut("1")
+                Button("Snelheid 2") { store.setSpeed(2) }.keyboardShortcut("2")
+                Button("Snelheid 3") { store.setSpeed(3) }.keyboardShortcut("3")
+                Button("Snelheid 4") { store.setSpeed(4) }.keyboardShortcut("4")
             }
         }
         #endif

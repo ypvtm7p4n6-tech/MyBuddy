@@ -22,17 +22,25 @@ Bouw een processorbedrijf van **1971 tot 2040**. Een tycoon-game voor **iPhone, 
 
 ## Lokaal draaien in Xcode (Mac)
 
-Je hebt een Mac met Xcode 16 of nieuwer nodig.
+Je hebt een Mac met Xcode 16 of nieuwer nodig (App Store). Plak dit in **Terminal** (één blok):
 
 ```sh
-git clone https://github.com/ypvtm7p4n6-tech/MyBuddy.git
-cd MyBuddy
-git checkout claude/admiring-euler-ucp2n6
-cd ChipTycoon
-scripts/open-in-xcode.sh      # installeert XcodeGen (Homebrew), maakt het project en opent Xcode
+cd ~/Desktop
+git clone -b claude/admiring-euler-ucp2n6 https://github.com/ypvtm7p4n6-tech/MyBuddy.git ChipTycoonRepo
+cd ChipTycoonRepo/ChipTycoon
+bash scripts/open-in-xcode.sh
 ```
 
-Het script doet hetzelfde als handmatig `brew install xcodegen && xcodegen && open ChipTycoon.xcodeproj`.
+Belangrijk: de `-b claude/admiring-euler-ucp2n6` is nodig, want de standaardtak van deze repo bevat de game niet.
+Heb je de repo al eerder gekloond? Doe dan in die map `git fetch && git checkout claude/admiring-euler-ucp2n6 && git pull`.
+
+Het script downloadt XcodeGen zelf (Homebrew is niet nodig), maakt `ChipTycoon.xcodeproj` en opent Xcode.
+
+Problemen?
+
+- *"xcrun: error … CommandLineTools"*: voer `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` uit en probeer opnieuw.
+- *"No such file or directory"*: je staat niet in de map `ChipTycoon` of op de verkeerde tak (zie hierboven).
+- *"cannot be opened because the developer cannot be verified"* bij XcodeGen: Systeeminstellingen ▸ Privacy en beveiliging ▸ *Toch openen*, en draai het script opnieuw.
 
 In Xcode:
 

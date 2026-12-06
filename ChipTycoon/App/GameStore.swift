@@ -13,7 +13,6 @@ final class GameStore {
 
     private var clock: Timer?
     private var accumulator = 0.0
-    private let secondsPerMonth: [Double] = [0, 1.2, 0.5, 0.2, 0.07]
 
     static let placeholder = GameState.new(name: "", legal: .bv, startYear: 1971)
     /// Veilige toegang: de views gebruiken dit zodat ze nooit op een lege status crashen.
@@ -23,7 +22,7 @@ final class GameStore {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        return base.appendingPathComponent("chiptycoon-save.json")
+        return base.appendingPathComponent("chiptycoon-save-v2.json")
     }
 
     init() {
@@ -57,9 +56,9 @@ final class GameStore {
         game = g
     }
 
-    func newGame(name: String, legal: Legal, startYear: Double) {
+    func newGame(name: String, legal: Legal, startYear: Double, difficulty: Difficulty = .normal, tempo: Tempo = .marathon) {
         game = GameState.new(name: name.isEmpty ? "Mijn Chipbedrijf" : name, legal: legal, startYear: startYear,
-                             seed: UInt64.random(in: 1...UInt64.max / 2))
+                             seed: UInt64.random(in: 1...UInt64.max / 2), difficulty: difficulty, tempo: tempo)
         speed = 0
         dismissedFinish = false
         save()
@@ -79,6 +78,28 @@ final class GameStore {
         guard let game, game.over == nil, let data = try? JSONEncoder().encode(game) else { return }
         try? data.write(to: GameStore.saveURL, options: .atomic)
         hasSave = true
+    }
+
+    /// Zet de snelheid; alleen standen die bij het gekozen tempo horen.
+    func setSpeed(_ s: Int) {
+        let allowed = g.tempo.speeds
+        speed = allowed.contains(s) ? s : (allowed.last ?? 0)
+    }
+
+    /// Wissel van tempo tijdens het spel.
+    func setTempo(_ t: Tempo) {
+        guard var g = game else { return }
+        g.tempo = t
+        game = g
+        if !t.speeds.contains(speed) { speed = t.speeds.last ?? 0 }
+    }
+
+    /// Resterende echte speeltijd tot 2040 bij de normale stand.
+    var remainingRealTime: String {
+        let months = max(0, (endYear - g.year) * 12)
+        let secs = months * g.tempo.secondsPerMonth(1)
+        let h = Int(secs / 3600), m = Int(secs.truncatingRemainder(dividingBy: 3600) / 60)
+        return h > 0 ? "nog \(h) u \(m) min" : "nog \(m) min"
     }
 
     func showToast(_ text: String) {
@@ -110,8 +131,9 @@ final class GameStore {
 
     private func step(_ dt: Double) {
         guard speed > 0, var g = game, g.over == nil, g.pending == nil else { return }
+        if !g.tempo.speeds.contains(speed) { speed = g.tempo.speeds.last ?? 0 }
         accumulator += dt
-        let spm = secondsPerMonth[min(speed, 4)]
+        let spm = g.tempo.secondsPerMonth(speed)
         var n = 0
         while accumulator >= spm && n < 3 && g.over == nil && g.pending == nil {
             accumulator -= spm

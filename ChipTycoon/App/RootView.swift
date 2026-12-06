@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum NavSection: String, CaseIterable, Identifiable {
-    case overview, products, research, fab, divisions, company, market, timeline, finance, news
+    case overview, products, contracts, research, fab, equipment, divisions, software, company, market, timeline, finance, prices, news
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -15,6 +15,10 @@ enum NavSection: String, CaseIterable, Identifiable {
         case .timeline: return "Tijdlijn"
         case .finance: return "Financiën"
         case .news: return "Nieuws"
+        case .contracts: return "Opdrachten"
+        case .equipment: return "Apparatuur"
+        case .software: return "Software & AI"
+        case .prices: return "Prijzen"
         }
     }
     var icon: String {
@@ -29,6 +33,10 @@ enum NavSection: String, CaseIterable, Identifiable {
         case .timeline: return "clock.arrow.circlepath"
         case .finance: return "eurosign.circle"
         case .news: return "newspaper"
+        case .contracts: return "doc.text.magnifyingglass"
+        case .equipment: return "wrench.adjustable"
+        case .software: return "brain.head.profile"
+        case .prices: return "tag"
         }
     }
     @ViewBuilder var destination: some View {
@@ -43,6 +51,10 @@ enum NavSection: String, CaseIterable, Identifiable {
         case .timeline: TimelineScreen()
         case .finance: FinanceView()
         case .news: NewsView()
+        case .contracts: ContractsView()
+        case .equipment: EquipmentView()
+        case .software: SoftwareView()
+        case .prices: PriceListView()
         }
     }
 }
@@ -133,7 +145,7 @@ struct MainView: View {
             }
             NavigationStack {
                 List {
-                    ForEach([NavSection.fab, .divisions, .market, .timeline, .finance, .news]) { sec in
+                    ForEach([NavSection.contracts, .fab, .equipment, .divisions, .software, .prices, .market, .timeline, .finance, .news]) { sec in
                         NavigationLink {
                             VStack(spacing: 0) { HUDView(); Divider(); sec.destination }
                                 .navigationBarTitleDisplayMode(.inline)
@@ -173,16 +185,23 @@ struct HUDView: View {
                 hudStat("Waarde", money(g.netWorth), .primary)
             }
             HStack {
-                Picker("Snelheid", selection: $store.speed) {
-                    Image(systemName: "pause.fill").tag(0)
-                    Text("1×").tag(1)
-                    Text("2×").tag(2)
-                    Text("3×").tag(3)
-                    Text("4×").tag(4)
+                Picker("Tijd", selection: Binding(get: { store.speed }, set: { store.setSpeed($0) })) {
+                    ForEach(g.tempo.speeds, id: \.self) { s in
+                        if s == 0 {
+                            Label("Pauze", systemImage: "pause.fill").tag(0)
+                        } else if g.tempo == .marathon {
+                            Text(s == 1 ? "▶ Normaal" : "▶▶ 2×").tag(s)
+                        } else {
+                            Text("\(s)×").tag(s)
+                        }
+                    }
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 280)
+                .frame(maxWidth: g.tempo == .marathon ? 300 : 280)
                 Spacer()
+                if g.tempo == .marathon {
+                    Text(store.remainingRealTime).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                }
                 ProgressView(value: min(1, max(0, (g.year - startYear) / (endYear - startYear))))
                     .frame(width: 70)
                     .tint(Theme.accent)
