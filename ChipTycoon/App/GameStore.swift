@@ -6,7 +6,7 @@ import Observation
 @MainActor
 final class GameStore {
     var game: GameState?
-    var speed = 0 { didSet { if speed > 0 { startClock() } } }
+    var speed = 0
     var toast: String?
     var hasSave = false
     var dismissedFinish = false
@@ -28,6 +28,33 @@ final class GameStore {
 
     init() {
         hasSave = FileManager.default.fileExists(atPath: GameStore.saveURL.path)
+        startClock()
+        prepareDemoIfRequested()
+    }
+
+    // MARK: Demo (voor schermafbeeldingen in CI): -ct-demo <jaar> [-ct-section <naam>] [-ct-tab <nummer>]
+
+    static var launchArgs: [String] { ProcessInfo.processInfo.arguments }
+    static func argument(_ key: String) -> String? {
+        guard let i = launchArgs.firstIndex(of: key), i + 1 < launchArgs.count else { return nil }
+        return launchArgs[i + 1]
+    }
+
+    private func prepareDemoIfRequested() {
+        guard let yearText = GameStore.argument("-ct-demo"), let year = Double(yearText) else { return }
+        var g = GameState.new(name: "Demo Chips BV", legal: .bv, startYear: year, seed: 7)
+        for d in divSpecs where g.canBuild(d) == nil && ["memory", "assembly", "software", "packaging"].contains(d.id) { _ = g.buildDivision(d.id) }
+        if let it = researchItems.first(where: { g.researchState($0) == "beschikbaar" }) { _ = g.startResearch(it.id) }
+        if let s = g.researchedSegments.first(where: { $0.id == "laptop" }) ?? g.researchedSegments.first {
+            let (cfg, _) = g.bestDesign(seg: s)
+            _ = g.startProduct(name: "Demo-X1", seg: s, cfg: cfg, test: 1)
+        }
+        _ = g.createSub(name: "Demo Fab BV", legal: .bv)
+        for _ in 0..<30 {
+            g.tick()
+            if g.pending != nil { g.resolvePending(0) }
+        }
+        game = g
     }
 
     func newGame(name: String, legal: Legal, startYear: Double) {

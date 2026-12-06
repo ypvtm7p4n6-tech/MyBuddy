@@ -77,7 +77,8 @@ struct RootView: View {
 
 struct MainView: View {
     @Environment(GameStore.self) private var store
-    @State private var selection: NavSection? = .overview
+    @State private var selection: NavSection? = GameStore.argument("-ct-section").flatMap { NavSection(rawValue: $0) } ?? .overview
+    @State private var tab = Int(GameStore.argument("-ct-tab") ?? "0") ?? 0
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -121,13 +122,14 @@ struct MainView: View {
 
     #if os(iOS)
     private var compactLayout: some View {
-        TabView {
-            ForEach([NavSection.overview, .products, .research, .company], id: \.self) { sec in
+        TabView(selection: $tab) {
+            ForEach(Array([NavSection.overview, .products, .research, .company].enumerated()), id: \.offset) { i, sec in
                 NavigationStack {
                     VStack(spacing: 0) { HUDView(); Divider(); sec.destination }
                         .toolbar(.hidden, for: .navigationBar)
                 }
                 .tabItem { Label(sec.title, systemImage: sec.icon) }
+                .tag(i)
             }
             NavigationStack {
                 List {
@@ -146,6 +148,7 @@ struct MainView: View {
                 .navigationTitle("Meer")
             }
             .tabItem { Label("Meer", systemImage: "ellipsis.circle") }
+            .tag(4)
         }
     }
     #endif

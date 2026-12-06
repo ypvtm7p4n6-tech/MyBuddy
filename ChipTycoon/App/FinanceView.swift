@@ -22,7 +22,6 @@ struct FinanceView: View {
                             }
                         }
                         .chartXScale(domain: .automatic(includesZero: false))
-                        .chartYScale(type: .linear)
                         .frame(height: 180)
                         HStack(spacing: 12) {
                             Label("Netto vermogen", systemImage: "circle.fill").foregroundStyle(Theme.accent)
