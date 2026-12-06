@@ -1,0 +1,57 @@
+name: ChipTycoon
+
+# Test de rekenkern en bouwt de game voor iPhone, iPad (iOS-simulator) en macOS.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["ChipTycoon/**", ".github/workflows/chiptycoon.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: chiptycoon-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: Tests rekenkern
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        working-directory: ChipTycoon
+        run: swift test
+
+  build-ios:
+    name: Bouwen iPhone en iPad
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Project genereren
+        working-directory: ChipTycoon
+        run: xcodegen
+      - name: Bouwen voor iOS Simulator (iPhone en iPad)
+        working-directory: ChipTycoon
+        run: |
+          set -o pipefail
+          xcodebuild -project ChipTycoon.xcodeproj -scheme ChipTycoon \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)|\*\* " | head -n 150
+
+  build-macos:
+    name: Bouwen macOS
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Project genereren
+        working-directory: ChipTycoon
+        run: xcodegen
+      - name: Bouwen voor macOS
+        working-directory: ChipTycoon
+        run: |
+          set -o pipefail
+          xcodebuild -project ChipTycoon.xcodeproj -scheme ChipTycoon \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)|\*\* " | head -n 150

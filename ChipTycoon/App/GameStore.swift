@@ -1,0 +1,98 @@
+import SwiftUI
+import Observation
+
+/// Houdt het lopende spel vast, draait de spelklok en slaat op.
+@Observable
+@MainActor
+final class GameStore {
+    var game: GameState?
+    var speed = 0 { didSet { if speed > 0 { startClock() } } }
+    var toast: String?
+    var hasSave = false
+    var dismissedFinish = false
+
+    private var clock: Timer?
+    private var accumulator = 0.0
+    private let secondsPerMonth: [Double] = [0, 1.2, 0.5, 0.2, 0.07]
+
+    static let placeholder = GameState.new(name: "", legal: .bv, startYear: 1971)
+    /// Veilige toegang: de views gebruiken dit zodat ze nooit op een lege status crashen.
+    var g: GameState { game ?? GameStore.placeholder }
+
+    private static var saveURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        return base.appendingPathComponent("chiptycoon-save.json")
+    }
+
+    init() {
+        hasSave = FileManager.default.fileExists(atPath: GameStore.saveURL.path)
+    }
+
+    func newGame(name: String, legal: Legal, startYear: Double) {
+        game = GameState.new(name: name.isEmpty ? "Mijn Chipbedrijf" : name, legal: legal, startYear: startYear,
+                             seed: UInt64.random(in: 1...UInt64.max / 2))
+        speed = 0
+        dismissedFinish = false
+        save()
+    }
+
+    func load() {
+        guard let data = try? Data(contentsOf: GameStore.saveURL),
+              let loaded = try? JSONDecoder().decode(GameState.self, from: data) else {
+            showToast("Opgeslagen spel kon niet worden geladen.")
+            return
+        }
+        game = loaded
+        speed = 0
+    }
+
+    func save() {
+        guard let game, game.over == nil, let data = try? JSONEncoder().encode(game) else { return }
+        try? data.write(to: GameStore.saveURL, options: .atomic)
+        hasSave = true
+    }
+
+    func showToast(_ text: String) {
+        toast = text
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            if self?.toast == text { self?.toast = nil }
+        }
+    }
+
+    /// Voer een speleractie uit; een foutmelding verschijnt als melding.
+    @discardableResult
+    func perform(_ action: (inout GameState) -> String?) -> Bool {
+        guard var g = game else { return false }
+        let error = action(&g)
+        game = g
+        if let error { showToast(error); return false }
+        return true
+    }
+
+    // MARK: Spelklok
+
+    private func startClock() {
+        guard clock == nil else { return }
+        clock = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.step(0.05) }
+        }
+    }
+
+    private func step(_ dt: Double) {
+        guard speed > 0, var g = game, g.over == nil, g.pending == nil else { return }
+        accumulator += dt
+        let spm = secondsPerMonth[min(speed, 4)]
+        var n = 0
+        while accumulator >= spm && n < 3 && g.over == nil && g.pending == nil {
+            accumulator -= spm
+            g.tick()
+            n += 1
+            if g.t % 12 == 0 { game = g; save() }
+        }
+        game = g
+        if g.over != nil || g.pending != nil { speed = 0 }
+    }
+}
