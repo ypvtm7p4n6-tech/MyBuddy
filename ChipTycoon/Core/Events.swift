@@ -59,20 +59,24 @@ struct ChoiceEvent {
 }
 
 extension GameState {
+    /// Schade door gebeurtenissen; zwaarder op moeilijk, lichter op makkelijk.
+    var patentFactor: Double { (level("ip") > 0 ? 0.5 : 1) * (0.6 + 0.4 * fieldMult("rnd")) }
+
     mutating func chargeRoot(_ amount: Double) {
-        if let i = entIndex(labEnt) { entities[i].flow.cost += amount }
-        else { entities[0].flow.cost += amount }
+        let a = amount * difficulty.eventSeverity
+        if let i = entIndex(labEnt) { entities[i].flow.cost += a }
+        else { entities[0].flow.cost += a }
     }
 }
 
 let choiceEvents: [ChoiceEvent] = [
     ChoiceEvent(id: "patent", title: "Patentclaim", minYear: 1975, weight: 1,
-        text: { g in "Een concurrent beweert dat jouw ontwerp zijn patenten schendt. Schikken kost \(money(g.E * 0.8)). Procederen: 50% kans dat je wint, anders betaal je \(money(g.E * 2.5)) en lijdt je merk schade." },
+        text: { g in "Een concurrent beweert dat jouw ontwerp zijn patenten schendt. Schikken kost \(money(g.E * 0.8 * g.patentFactor)). Procederen: 50% kans dat je wint, anders betaal je \(money(g.E * 2.5 * g.patentFactor)) en lijdt je merk schade." },
         options: [
-            ("Schikken", { g in g.chargeRoot(g.E * 0.8); return "Patentzaak geschikt." }),
+            ("Schikken", { g in g.chargeRoot(g.E * 0.8 * g.patentFactor); return "Patentzaak geschikt." }),
             ("Procederen", { g in
                 if g.rand() < 0.5 { return "Je wint de patentzaak!" }
-                g.chargeRoot(g.E * 2.5); g.brand = max(0, g.brand - 0.05); return "Je verliest de patentzaak." }),
+                g.chargeRoot(g.E * 2.5 * g.patentFactor); g.brand = max(0, g.brand - 0.05); return "Je verliest de patentzaak." }),
         ]),
     ChoiceEvent(id: "talent", title: "Topontwerper wil vertrekken", minYear: 1971, weight: 1,
         text: { g in "Je beste ontwerper krijgt een aanbod van een concurrent. Een bonus kost \(money(g.E * 0.4))." },

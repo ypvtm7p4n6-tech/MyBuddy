@@ -28,6 +28,9 @@ extension GameState {
         progressFab()
         runMarket(y, e, T)
         runDivisions(y, e)
+        runSoftware(e)
+        processContracts()
+        maybeOfferContract()
         runFixedCosts(y, e)
         closeBooks(y, e)
         updateBrandAndStock(y, e)
@@ -47,7 +50,7 @@ extension GameState {
                 var b = rivals[i].base[k] ?? 0
                 if let end = rivals[i].end, y > end { b -= 0.002 }
                 if let best = products.filter({ $0.status == .sale && $0.seg == k }).map({ $0.score }).max(),
-                   best > (rivals[i].str[k] ?? 0) + 0.3 { b += 0.003 }
+                   best > (rivals[i].str[k] ?? 0) + 0.3 { b += difficulty.rivalCatchUp }
                 b = clamp(b, -0.6, 0.8)
                 rivals[i].base[k] = b
                 let s = rivals[i].str[k] ?? 0
@@ -67,6 +70,7 @@ extension GameState {
         for id in finishedIds {
             researchDone.insert(id)
             researchActive.removeAll { $0.id == id }
+            if let it = researchById[id] { raiseField(fieldForCategory(it.cat), by: 2); raiseField("rnd", by: 1) }
             addLog("Onderzoek voltooid: \(researchById[id]?.name ?? id).", kind: 1)
         }
     }
@@ -77,6 +81,10 @@ extension GameState {
             if products[i].devLeft <= 0 {
                 products[i].status = .sale
                 products[i].launchT = t
+                if products[i].contractId != nil {
+                    evaluateSample(productIndex: i)
+                    if products[i].status != .sale { continue }
+                }
                 addLog("Product gelanceerd: \(products[i].name) (\(segmentById[products[i].seg]?.name ?? "")).", kind: 1)
                 if products[i].bug {
                     chargeRoot(e * 0.8)
@@ -118,6 +126,7 @@ extension GameState {
         let fm = foundryPriceMod
         var plans: [Plan] = []
         var ownShareSum = 0.0, ownShareN = 0.0
+        var contractDemand: [Int: Double] = [:]
 
         for s in segments where y >= s.start {
             let D = segVol(s, y) * segMod(s.id)
@@ -131,7 +140,7 @@ extension GameState {
                 plan.dpw = dieCount(p.area, p.node)
                 let mF = foundryMaturity(p.node, y)
                 plan.yF = yieldFor(p.area, p.node, maturity: mF, T)
-                let mO = max(mF * 0.5, clamp(Double(fab.nodeExp[String(p.node)] ?? 0) / 30 * T.yieldM, 0, 1))
+                let mO = max(mF * 0.5, clamp(Double(fab.nodeExp[String(p.node)] ?? 0) / 30 * T.yieldM * maturityBonus, 0, 1))
                 plan.yO = yieldFor(p.area, p.node, maturity: mO, T)
                 plan.own = fab.tech >= p.node && fab.k > 0
                 plan.fnd = foundryAvailable(p.node, y)
@@ -148,10 +157,14 @@ extension GameState {
                 }
                 products[i].score = sc
                 let ramp = min(1, Double(t - p.launchT + 1) / 8)
-                let a = (plan.own || plan.fnd) ? exp(beta * sc) * ramp : 0
+                var a = (plan.own || plan.fnd) ? exp(beta * sc) * ramp : 0
+                if let cid = p.contractId, let c = contracts.first(where: { $0.id == cid && $0.status == .active }) {
+                    a = 0
+                    contractDemand[i] = (plan.own || plan.fnd) ? c.qty : 0
+                }
                 Aof[i] = a
                 sumA += a
-                let varCost = plan.own ? 0.28 * wafer : wafer * fm
+                let varCost = plan.own ? 0.28 * wafer * ownWaferFactor : wafer * fm
                 plan.margin = (products[i].price - 0) * plan.dpw * (plan.own ? plan.yO : plan.yF) - varCost
                 plans.append(plan)
             }
@@ -165,6 +178,7 @@ extension GameState {
             for i in idxs {
                 products[i].demand = D * (Aof[i] ?? 0) / total
                 products[i].share = (Aof[i] ?? 0) / total
+                if let q = contractDemand[i] { products[i].demand = q; products[i].share = D > 0 ? q / D : 0 }
             }
         }
         avgShareCache = ownShareN > 0 ? ownShareSum / ownShareN : 0
@@ -192,9 +206,9 @@ extension GameState {
             if ownW > 0 { fab.nodeExp[String(p.node), default: 0] += 1 }
             p.mode = ownW > 0 && fndW > 0 ? "Eigen fab + foundry" : ownW > 0 ? "Eigen fab" : fndW > 0 ? "Foundry" : (plan.own || plan.fnd ? "Geen capaciteit" : "Niet te produceren")
 
-            let ownVar = ownW * 0.28 * wafer
+            let ownVar = ownW * 0.28 * wafer * ownWaferFactor
             let fndCost = fndW * wafer * fm
-            let pkg = units * packagingCost(s, p.area, y, pkgLevel: pkgLvl, T)
+            let pkg = units * packagingCost(s, p.area, y, pkgLevel: pkgLvl, T) * pkgFactor
             let revenue = units * p.price
             let cost = fndCost + pkg + ownVar * (fI == dI ? 1 : 1.25)
             entities[dI].flow.rev += revenue
@@ -214,6 +228,7 @@ extension GameState {
                 var m = 0.03 + 0.015 * Double(level("memory")) + 0.04 * brand
                 if ["pc", "laptop", "phone", "console", "home"].contains(s.id) { m += 0.025 * Double(level("display")) }
                 if ["phone", "laptop", "iot", "auto"].contains(s.id) { m += 0.015 * Double(level("battery")) }
+                m += deviceMarginBonus
                 m = clamp(m, 0.04, 0.3)
                 entities[aI].flow.rev += devRev
                 entities[aI].flow.cost += devRev * (1 - m)
@@ -244,7 +259,7 @@ extension GameState {
             switch d.id {
             case "memory":
                 let cyc = memIndex
-                rev = e * 0.9 * lvl * cyc * ef
+                rev = e * 0.9 * lvl * cyc * ef * (1 + 0.12 * Double(toolCount("memline"))) * (2 - fieldMult("memory"))
                 let m = clamp(0.14 + 0.55 * (cyc - 1), -0.4, 0.4)
                 cost = rev * (1 - m) + e * 0.05 * lvl
             case "packaging":
@@ -252,7 +267,12 @@ extension GameState {
             case "assembly":
                 cost = e * 0.08 * lvl
             case "software":
-                rev = e * 0.2 * lvl; cost = rev * 0.55 + e * 0.1 * lvl
+                cost = e * 0.04 * lvl          // projecten draaien in runSoftware
+            case "ip":
+                let lead = Double(tech.arch) - Double(industryTech(y).arch) + 2
+                rev = e * 0.12 * lvl * clamp(lead / 2, 0.2, 2) * ef; cost = rev * 0.3 + e * 0.02 * lvl
+            case "materials":
+                rev = e * 0.25 * lvl * ef; cost = rev * 0.85 + e * 0.02 * lvl
             case "equipment":
                 rev = e * 0.35 * lvl * ef; cost = rev * 0.84 + e * 0.03 * lvl
             case "foundry":
@@ -262,11 +282,11 @@ extension GameState {
                 rev = sold * wafer * 0.9
                 cost = sold * wafer * 0.28 + e * 0.05 * lvl
             case "display":
-                rev = e * 0.7 * lvl * ef; cost = rev * 0.89 + e * 0.04 * lvl
+                rev = e * 0.7 * lvl * ef * (1 + 0.12 * Double(toolCount("glass"))) * (2 - fieldMult("display")); cost = rev * 0.89 + e * 0.04 * lvl
             case "battery":
                 rev = e * 0.45 * lvl * ef; cost = rev * 0.87 + e * 0.03 * lvl
             case "cloud":
-                rev = e * 0.9 * lvl * (0.1 + logi((y - 2012) / 3.5)) * ef
+                rev = e * 0.9 * lvl * (0.1 + logi((y - 2012) / 3.5)) * ef * (1 + toolEffect("rack", per: 0.003, cap: 1))
                 cost = rev * 0.72 + e * 0.15 * lvl
             default: break
             }
@@ -400,7 +420,7 @@ extension GameState {
             ev.apply(&self)
             addLog(ev.text, kind: 2)
         }
-        guard rand() < 0.03 else { return }
+        guard rand() < difficulty.eventRate else { return }
         let r = randomEvents.filter { $0.minYear <= y }
         let c = choiceEvents.filter { $0.minYear <= y }
         let total = r.reduce(0) { $0 + $1.weight } + c.reduce(0) { $0 + $1.weight }

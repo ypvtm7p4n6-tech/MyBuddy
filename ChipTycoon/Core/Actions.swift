@@ -20,7 +20,7 @@ struct DesignPreview {
 extension GameState {
     func available(_ idx: Int) -> Double { entities[idx].cash - entities[idx].flow.cost - entities[idx].flow.capex }
 
-    private mutating func spend(_ entId: Int, _ amount: Double, capex: Bool) -> String? {
+    mutating func spend(_ entId: Int, _ amount: Double, capex: Bool) -> String? {
         guard let i = entIndex(entId) else { return "Onbekend bedrijf." }
         guard available(i) >= amount else { return "Onvoldoende geld bij \(entities[i].name) (nodig: \(money(amount)))." }
         if capex { entities[i].flow.capex += amount } else { entities[i].flow.cost += amount }
@@ -32,9 +32,10 @@ extension GameState {
     func devCost(node: Int, trans: Double, test: Int) -> Double {
         let complexity = clamp(log(1 + trans) / log(1 + 1e5), 0, 1.5)
         return E * 0.12 * (1 + 0.12 * Double(node)) * (0.5 + complexity) * [0.8, 1.0, 1.25][test]
+            * fieldMult("design") * (1 - toolEffect("eda", per: 0.025, cap: 0.4))
     }
     func devMonths(node: Int, test: Int) -> Int {
-        max(2, Int(((3 + 0.5 * Double(node)) * [0.7, 1.0, 1.3][test] * (1 - 0.05 * Double(labLevel - 1))).rounded()))
+        max(2, Int(((3 + 0.5 * Double(node)) * [0.7, 1.0, 1.3][test] * (1 - 0.05 * Double(labLevel - 1)) * (1 - toolEffect("eda", per: 0.02, cap: 0.4))).rounded()))
     }
 
     func preview(seg s: Segment, cfg: DesignCfg, test: Int, priceMultiplier: Double? = nil) -> DesignPreview {
@@ -69,7 +70,7 @@ extension GameState {
         pv.cost = devCost(node: cfg.node, trans: st.trans, test: test)
         pv.months = devMonths(node: cfg.node, test: test)
         let complexity = clamp(log(1 + st.trans) / log(1 + 1e5), 0, 1.5)
-        pv.bugChance = clamp([0.25, 0.06, 0.01][test] * T.bug * (0.5 + complexity), 0, 0.8)
+        pv.bugChance = clamp([0.25, 0.06, 0.01][test] * T.bug * (0.5 + complexity) * (1 - toolEffect("emulator", per: 0.07, cap: 0.5)), 0, 0.8)
         pv.yieldPct = yieldFor(st.area, cfg.node, maturity: foundryMaturity(cfg.node, y), T)
         let devCount = products.filter { $0.status == .dev }.count
         if devCount >= devSlots { pv.issues.append("Alle ontwerpteams zijn bezet (\(devSlots)).") }
@@ -87,9 +88,14 @@ extension GameState {
 
     // MARK: Acties (geven nil terug bij succes, anders een foutmelding)
 
-    mutating func startProduct(name: String, seg: Segment, cfg: DesignCfg, test: Int) -> String? {
+    mutating func startProduct(name: String, seg: Segment, cfg: DesignCfg, test: Int, contractId: Int? = nil) -> String? {
         let pv = preview(seg: seg, cfg: cfg, test: test)
         if let issue = pv.issues.first { return issue }
+        if let cid = contractId {
+            guard let c = contracts.first(where: { $0.id == cid }), c.status == .accepted else { return "Deze opdracht staat niet open." }
+            guard c.seg == seg.id else { return "Deze opdracht is voor een andere markt." }
+            if products.contains(where: { $0.contractId == cid && $0.status == .dev }) { return "Er wordt al een sample voor deze opdracht ontworpen." }
+        }
         if let err = spend(labEnt, pv.cost, capex: false) { return err }
         var p = Product(id: nextProductId, name: name.isEmpty ? autoName(seg: seg) : name, seg: seg.id, node: cfg.node, arch: cfg.arch, cores: cfg.cores, clock: cfg.clock, cache: cfg.cache, accel: cfg.accel, test: test)
         nextProductId += 1
@@ -97,6 +103,7 @@ extension GameState {
         p.devLeft = pv.months
         p.price = pv.price
         p.bug = rand() < pv.bugChance
+        p.contractId = contractId
         products.append(p)
         addLog("Ontwikkeling gestart: \(p.name) (\(pv.months) maanden, \(money(pv.cost))).")
         return nil
@@ -108,8 +115,12 @@ extension GameState {
 
     // Onderzoek
 
-    func researchCost(_ it: ResearchItem) -> Double { E * it.cost }
-    func researchMonths(_ it: ResearchItem) -> Int { max(2, Int((Double(it.dur) * (1 - 0.04 * Double(labLevel - 1))).rounded())) }
+    /// Korting door onderzoeksniveaus: half het eigen vakgebied, half fundamenteel onderzoek.
+    func researchDiscount(_ it: ResearchItem) -> Double { 0.5 * fieldMult(fieldForCategory(it.cat)) + 0.5 * fieldMult("rnd") }
+    func researchCost(_ it: ResearchItem) -> Double { E * it.cost * researchDiscount(it) * difficulty.researchCost }
+    func researchMonths(_ it: ResearchItem) -> Int {
+        max(2, Int((Double(it.dur) * (1 - 0.04 * Double(labLevel - 1)) * (1 - 0.25 * Double(fieldLevelOf("rnd")) / 100)).rounded()))
+    }
     func researchState(_ it: ResearchItem) -> String {
         if researchDone.contains(it.id) { return "klaar" }
         if researchActive.contains(where: { $0.id == it.id }) { return "bezig" }
@@ -128,7 +139,7 @@ extension GameState {
 
     // Lab en marketing
 
-    func labUpgradeCost() -> Double { E * (2 + 2.5 * Double(labLevel)) }
+    func labUpgradeCost() -> Double { E * (2 + 2.5 * Double(labLevel)) * fieldMult("design") }
     mutating func upgradeLab() -> String? {
         guard labLevel < root.legal.maxLab else { return "Maximaal niveau voor deze rechtsvorm (\(root.legal.maxLab))." }
         if let err = spend(labEnt, labUpgradeCost(), capex: true) { return err }
@@ -139,8 +150,8 @@ extension GameState {
 
     // Fab
 
-    func fabExpandCost(_ k: Double) -> Double { nodeTable[fab.tech].capex * k * 1e6 * (1 - 0.06 * Double(level("equipment"))) }
-    func fabRetrofitCost(_ tech: Int) -> Double { 0.55 * nodeTable[tech].capex * fab.k * 1e6 * (1 - 0.06 * Double(level("equipment"))) }
+    func fabExpandCost(_ k: Double) -> Double { nodeTable[fab.tech].capex * k * 1e6 * (1 - 0.06 * Double(level("equipment"))) * fieldMult("litho") }
+    func fabRetrofitCost(_ tech: Int) -> Double { 0.55 * nodeTable[tech].capex * fab.k * 1e6 * (1 - 0.06 * Double(level("equipment"))) * fieldMult("litho") }
     func canRetrofit(_ tech: Int) -> String? {
         let T = self.tech
         if tech <= fab.tech { return "Dit is geen verbetering." }
@@ -165,9 +176,16 @@ extension GameState {
 
     // Secties
 
-    func divisionCost(_ d: DivSpec) -> Double { E * d.costMult * (1 + 0.8 * Double(level(d.id))) }
+    func divisionCost(_ d: DivSpec) -> Double { E * d.costMult * (1 + 0.8 * Double(level(d.id))) * fieldMult(d.field) }
+    /// Kosten van meerdere niveaus in één keer, met staffelkorting.
+    func divisionCost(_ d: DivSpec, levels n: Int) -> Double {
+        var total = 0.0
+        for k in 0..<n { total += E * d.costMult * (1 + 0.8 * Double(level(d.id) + k)) * fieldMult(d.field) }
+        return total * bulkFactor(n, rate: 0.05, cap: 0.2)
+    }
     func canBuild(_ d: DivSpec) -> String? {
         if year < d.year { return "Beschikbaar vanaf \(Int(d.year))." }
+        if !researchDone.contains(d.needs) { return "Ontwikkel eerst: \(researchById[d.needs]?.name ?? d.needs) (Onderzoek)." }
         let lvl = level(d.id)
         if lvl >= d.maxLevel { return "Maximaal niveau." }
         let ent = entIndex(divEnt[d.id] ?? 0).map { entities[$0] } ?? root
@@ -179,6 +197,16 @@ extension GameState {
         if let err = canBuild(d) { return err }
         if let err = spend(divEnt[id] ?? 0, divisionCost(d), capex: true) { return err }
         divLevel[id] = level(id) + 1
+        addLog("\(d.name): niveau \(level(id)).", kind: 1)
+        return nil
+    }
+    mutating func buildDivision(_ id: String, levels n: Int) -> String? {
+        guard let d = divSpecById[id] else { return "Onbekende sectie." }
+        if let err = canBuild(d) { return err }
+        let ent = entIndex(divEnt[id] ?? 0).map { entities[$0] } ?? root
+        let k = max(1, min(n, d.maxLevel - level(id), ent.legal.maxDivLevel - level(id)))
+        if let err = spend(divEnt[id] ?? 0, divisionCost(d, levels: k), capex: true) { return err }
+        divLevel[id] = level(id) + k
         addLog("\(d.name): niveau \(level(id)).", kind: 1)
         return nil
     }

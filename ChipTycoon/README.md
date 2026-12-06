@@ -20,16 +20,28 @@ Bouw een processorbedrijf van **1971 tot 2040**. Een tycoon-game voor **iPhone, 
 - `Tests/CoreTests/`: simulaties met een testspeler die 1971 → 2040 speelt.
 - `project.yml`: [XcodeGen](https://github.com/yonaskolb/XcodeGen)-configuratie voor de Xcode-koppeling.
 
-## Openen in Xcode
+## Lokaal draaien in Xcode (Mac)
+
+Je hebt een Mac met Xcode 16 of nieuwer nodig.
 
 ```sh
-brew install xcodegen
+git clone https://github.com/ypvtm7p4n6-tech/MyBuddy.git
+cd MyBuddy
+git checkout claude/admiring-euler-ucp2n6
 cd ChipTycoon
-xcodegen            # maakt ChipTycoon.xcodeproj
-open ChipTycoon.xcodeproj
+scripts/open-in-xcode.sh      # installeert XcodeGen (Homebrew), maakt het project en opent Xcode
 ```
 
-Kies bovenin het schema **ChipTycoon** en een bestemming: een iPhone, een iPad of **My Mac**. Eén doel bedient alle drie (`supportedDestinations: [iOS, macOS]`, device family 1,2). Stel onder *Signing & Capabilities* je eigen team in om op een echt apparaat te draaien.
+Het script doet hetzelfde als handmatig `brew install xcodegen && xcodegen && open ChipTycoon.xcodeproj`.
+
+In Xcode:
+
+1. Kies bovenin het schema **ChipTycoon**.
+2. Kies een bestemming: een iPhone- of iPad-simulator, of **My Mac**. Eén doel bedient alle drie (`supportedDestinations: [iOS, macOS]`, device family 1,2).
+3. Druk op **Run** (⌘R).
+4. Voor een echt apparaat: *Signing & Capabilities ▸ Team* kiezen en je bundle-id aanpassen.
+
+Het `.xcodeproj` wordt gegenereerd en staat bewust niet in git; pas instellingen aan in `project.yml` en draai `xcodegen` opnieuw.
 
 De rekenkern los testen:
 

@@ -47,6 +47,7 @@ struct Product: Codable, Identifiable {
     var units = 0.0, revenue = 0.0, profit = 0.0
     var totalUnits = 0.0, totalRevenue = 0.0
     var mode = ""               // "eigen fab" / "foundry" / "niet te produceren"
+    var contractId: Int?        // ontworpen voor een klantopdracht
 }
 
 struct ActiveResearch: Codable { var id: String; var left: Int }
@@ -115,6 +116,16 @@ struct GameState: Codable {
     var fired: Set<String> = []
     var memPhase = 0.0
     var stock = Stock()
+
+    // Spelmodi en uitbreidingen
+    var difficulty: Difficulty = .normal
+    var tempo: Tempo = .marathon
+    var fieldLevel: [String: Int] = [:]
+    var tools: [String: Int] = [:]
+    var contracts: [Contract] = []
+    var nextContractId = 1
+    var software: [SoftwareProject] = []
+    var nextSoftwareId = 1
 
     var news: [News] = []
     var hist: [Hist] = []

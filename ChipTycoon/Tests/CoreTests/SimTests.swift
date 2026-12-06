@@ -44,6 +44,20 @@ struct Autopilot {
         if buildDivisions {
             for d in divSpecs where g.canBuild(d) == nil && g.divisionCost(d) < g.available(0) * 0.12 { _ = g.buildDivision(d.id) }
         }
+        // onderzoeksvelden, apparatuur, opdrachten en software
+        if g.t % 6 == 0 {
+            for f in fieldSpecs where g.fieldInvestCost(f.id, levels: 5) < g.available(0) * 0.03 { _ = g.investField(f.id, levels: 5) }
+            for tl in toolSpecs where g.toolUnavailable(tl) == nil && g.toolTotalPrice(tl, 2) < g.available(0) * 0.02 { _ = g.buyTool(tl.id, count: 2) }
+        }
+        for c in g.contracts where c.status == .offered && g.available(0) > c.nre { _ = g.acceptContract(c.id) }
+        for c in g.contracts where c.status == .accepted && !g.products.contains(where: { $0.contractId == c.id && $0.status == .dev }) {
+            let s = segmentById[c.seg]!
+            let (cfg, _) = g.bestDesign(seg: s)
+            _ = g.startProduct(name: "", seg: s, cfg: cfg, test: 2, contractId: c.id)
+        }
+        for k in SwKind.allCases where g.softwareUnavailable(k) == nil && !g.software.contains(where: { $0.kind == k }) && g.softwareStartCost(k) < g.available(0) * 0.05 {
+            _ = g.startSoftware(kind: k, name: "", license: k == .aiModel ? .openSource : .licensed)
+        }
         if g.pending != nil { g.resolvePending(0) }
         _ = e
     }
@@ -97,5 +111,77 @@ final class SimTests: XCTestCase {
         let h = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(h.t, g.t)
         XCTAssertEqual(h.products.count, g.products.count)
+    }
+
+    func testDifficultyMatters() {
+        var res: [Difficulty: Double] = [:]
+        for d in Difficulty.allCases {
+            let g = run(GameState.new(name: "D", legal: .bv, startYear: 1985, difficulty: d), bot: Autopilot(), report: false)
+            res[d] = g.netWorth
+            print("Moeilijkheid \(d.title): eindwaarde \(money(g.netWorth)) \(g.over ?? "")")
+        }
+        XCTAssertGreaterThan(res[.easy]!, res[.hard]!)
+    }
+
+    func testFieldsToolsAndBulk() {
+        var g = GameState.new(name: "F", legal: .bv, startYear: 1995)
+        let ate = toolById["ate"]!
+        XCTAssertLessThan(g.toolTotalPrice(ate, 10), g.toolUnitPrice(ate) * 10)       // staffelkorting
+        let before = g.toolUnitPrice(ate)
+        g.fieldLevel["packaging"] = 100
+        XCTAssertLessThan(g.toolUnitPrice(ate), before)
+        XCTAssertEqual(g.fieldMult("packaging"), 0.5, accuracy: 1e-9)
+        // high-NA-achtige prijs in 2025: scanner op 1,4 nm moet honderden miljoenen kosten
+        var m = GameState.new(name: "M", legal: .bv, startYear: 2025)
+        m.fab.tech = 22
+        m.fieldLevel["litho"] = 0
+        print("Scanner 2025 op \(nodeTable[22].name): \(money(m.scannerPrice)), +\(m.scannerK)k wafers")
+        XCTAssertGreaterThan(m.scannerPrice, 1e8)
+        // onderzoek vóór gebruik
+        var n = GameState.new(name: "N", legal: .bv, startYear: 1971)
+        n.t += 12 * 15
+        XCTAssertNotNil(n.canBuild(divSpecById["software"]!))
+        n.researchDone.insert("u_software")
+        XCTAssertNil(n.canBuild(divSpecById["software"]!))
+        // apparatuur kopen
+        n.researchDone.insert("q1")
+        n.entities[0].cash = 1e12
+        XCTAssertNil(n.buyTool("ate", count: 3))
+        XCTAssertEqual(n.toolCount("ate"), 3)
+        XCTAssertNil(n.investField("rnd", levels: 10))
+        XCTAssertNotNil(n.priceList().first { $0.category == "Apparatuur" })
+    }
+
+    func testContractAcceptAndReject() {
+        var g = GameState.new(name: "C", legal: .bv, startYear: 2005)
+        g.entities[0].cash = 1e12
+        let seg = segmentById["pc"]!
+        let ref = referencePerf(seg, g.year)
+        g.contracts.append(Contract(id: 99, client: "Test", seg: "pc", perfReq: ref * 50, maxPower: 1, minRel: 0.9, minArch: 0, minEco: 0, feature: nil, qty: 1e5, price: 200, nre: 1e6, duration: 24, deadlineMonths: 12, expiresT: g.t + 8))
+        XCTAssertNil(g.acceptContract(99))
+        let (cfg, _) = g.bestDesign(seg: seg)
+        XCTAssertNil(g.startProduct(name: "X", seg: seg, cfg: cfg, test: 2, contractId: 99))
+        for _ in 0..<30 { if g.pending != nil { g.resolvePending(0) }; g.tick() }
+        let c = g.contracts.first { $0.id == 99 }!
+        XCTAssertFalse(c.report.isEmpty, "onmogelijke eisen moeten worden afgekeurd")
+        XCTAssertTrue(c.status == .accepted || c.status == .failed)
+        // haalbare opdracht wordt goedgekeurd
+        var h = GameState.new(name: "C2", legal: .bv, startYear: 2005)
+        h.entities[0].cash = 1e12
+        h.contracts.append(Contract(id: 7, client: "Ok", seg: "pc", perfReq: ref * 0.3, maxPower: 500, minRel: 0.5, minArch: 0, minEco: 0, feature: nil, qty: 1e5, price: 200, nre: 1e6, duration: 24, deadlineMonths: 30, expiresT: h.t + 8))
+        _ = h.acceptContract(7)
+        XCTAssertNil(h.startProduct(name: "Y", seg: seg, cfg: cfg, test: 2, contractId: 7))
+        for _ in 0..<30 { if h.pending != nil { h.resolvePending(0) }; h.tick() }
+        let c2 = h.contracts.first { $0.id == 7 }!
+        XCTAssertTrue(c2.status == .active || c2.status == .completed, "status \(c2.status) \(c2.report)")
+        XCTAssertGreaterThan(c2.earned, 0)
+    }
+
+    func testMarathonTempoIs40Hours() {
+        let months = (endYear - startYear) * 12
+        let hours = Tempo.marathon.secondsPerMonth(1) * months / 3600
+        XCTAssertEqual(hours, 40, accuracy: 0.01)
+        XCTAssertEqual(Tempo.marathon.secondsPerMonth(2) * 2, Tempo.marathon.secondsPerMonth(1), accuracy: 1e-9)
+        XCTAssertEqual(Tempo.marathon.speeds, [0, 1, 2])
     }
 }

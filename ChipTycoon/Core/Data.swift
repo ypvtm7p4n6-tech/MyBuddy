@@ -156,6 +156,26 @@ let researchItems: [ResearchItem] = {
     add("m3", "Productie", "AI-yieldbeheer", 2018, 1.0, 5, Fx(yieldM: 1.2), ["m2"])
     add("euv", "Productie", "EUV-lithografie", 2016, 1.6, 8, Fx(euv: true), ["n16"], "Nodig om je eigen fab naar 7 nm of kleiner te ombouwen.")
     add("highna", "Productie", "High-NA EUV", 2024, 2.0, 8, Fx(highna: true), ["euv"], "Nodig om je eigen fab naar 1,4 nm of kleiner te ombouwen.")
+    // Bedrijfsonderdelen: eerst ontwikkelen, dan pas bouwen
+    let units: [(String, String, Double, Double, String)] = [
+        ("u_memory", "Geheugenproductie", 1972, 0.6, "Ontsluit de geheugensectie (DRAM/NAND) en geheugenlijnen."),
+        ("u_assembly", "Apparaatassemblage", 1975, 0.5, "Ontsluit de assemblagesectie en SMT-lijnen."),
+        ("u_packaging", "Eigen packaging & test", 1978, 0.5, "Ontsluit de packagingsectie (OSAT)."),
+        ("u_ip", "Licentiemodel voor ontwerpen", 1978, 0.4, "Ontsluit de sectie IP-licenties."),
+        ("u_software", "Systeemsoftware", 1982, 0.6, "Ontsluit de softwaresectie: besturingssystemen en compilers."),
+        ("u_eda", "Elektronisch ontwerpen (EDA)", 1982, 0.5, "Ontsluit EDA-servers en ontwikkeltools."),
+        ("u_equipment", "Machinebouw", 1985, 0.8, "Ontsluit de equipmentsectie."),
+        ("u_materials", "Halfgeleidermaterialen", 1985, 0.6, "Ontsluit de sectie materialen & chemie."),
+        ("u_foundry", "Foundrymodel", 1987, 0.6, "Ontsluit foundry-diensten voor andere bedrijven."),
+        ("u_display", "Schermtechnologie", 1990, 0.8, "Ontsluit de schermsectie en schermlijnen."),
+        ("u_battery", "Accu- en powertechnologie", 1995, 0.6, "Ontsluit de sectie accu's & power-ICs."),
+        ("u_cloud", "Cloudplatform", 2006, 1.0, "Ontsluit de cloudsectie, serverrekken en SaaS."),
+        ("u_ml", "Machine learning", 2012, 1.0, "Ontsluit AI-modellen en AI-trainingsclusters."),
+        ("u_llm", "Grote taalmodellen", 2018, 1.4, "AI-modellen worden 50% krachtiger."),
+    ]
+    for (id, name, y, c, d) in units {
+        add(id, "Bedrijfsonderdelen", name, y, c, 4, Fx(), id == "u_llm" ? ["u_ml"] : [], d)
+    }
     return r
 }()
 let researchById: [String: ResearchItem] = Dictionary(uniqueKeysWithValues: researchItems.map { ($0.id, $0) })
@@ -165,17 +185,21 @@ let researchById: [String: ResearchItem] = Dictionary(uniqueKeysWithValues: rese
 struct DivSpec: Identifiable {
     let id: String, name: String, icon: String, desc: String, effect: String
     let year: Double, maxLevel: Int, costMult: Double
+    let field: String             // onderzoeksveld dat de bouwkosten verlaagt
+    let needs: String             // onderzoek dat eerst klaar moet zijn
 }
 let divSpecs: [DivSpec] = [
-    DivSpec(id: "memory", name: "Geheugen (DRAM/NAND)", icon: "memorychip", desc: "Eigen RAM- en flashfabriek. Zeer cyclisch: boom en bust.", effect: "Winst hangt af van de geheugencyclus. Verhoogt marges van je apparaten en de prestaties van datacenter-/AI-chips (HBM).", year: 1972, maxLevel: 5, costMult: 8),
-    DivSpec(id: "packaging", name: "Packaging & test (OSAT)", icon: "shippingbox", desc: "Eigen verpakkings- en testlijnen.", effect: "−10% packagingkosten per niveau en omzet uit klantwerk.", year: 1978, maxLevel: 4, costMult: 4),
-    DivSpec(id: "assembly", name: "Assemblage & apparaten", icon: "wrench.and.screwdriver", desc: "Bouw zelf rekenmachines, pc's, laptops, telefoons en auto-modules met je eigen chips.", effect: "Elk niveau verwerkt 20% van je chips in eigen apparaten: grotere omzet, extra marge.", year: 1975, maxLevel: 5, costMult: 5),
-    DivSpec(id: "software", name: "Software & ecosysteem", icon: "chevron.left.forwardslash.chevron.right", desc: "Compilers, drivers en ontwikkelaarstools.", effect: "+0,05 marktscore per niveau voor pc, laptop, server, datacenter, telefoon en console.", year: 1982, maxLevel: 5, costMult: 4),
-    DivSpec(id: "equipment", name: "Equipment & tooling", icon: "gearshape.2", desc: "Eigen machinebouw voor fabs.", effect: "−6% fab-bouwkosten per niveau en omzet uit machineverkoop.", year: 1985, maxLevel: 5, costMult: 9),
-    DivSpec(id: "foundry", name: "Foundry-diensten", icon: "building.columns", desc: "Verkoop ongebruikte fabcapaciteit aan andere chipbedrijven.", effect: "Ongebruikte wafers leveren omzet op (1/3 van de overcapaciteit per niveau).", year: 1987, maxLevel: 3, costMult: 3),
-    DivSpec(id: "display", name: "Schermen (LCD/OLED)", icon: "display", desc: "Eigen schermfabriek voor laptops en telefoons.", effect: "Verhoogt de marge van je apparaten (pc, laptop, telefoon, console).", year: 1990, maxLevel: 4, costMult: 7),
-    DivSpec(id: "battery", name: "Accu's & power-ICs", icon: "battery.100", desc: "Batterijen en voedingschips.", effect: "+0,04 marktscore per niveau in telefoon, laptop, IoT en auto.", year: 1995, maxLevel: 4, costMult: 5),
-    DivSpec(id: "cloud", name: "Cloud & datacenters", icon: "cloud", desc: "Verhuur rekenkracht op je eigen chips.", effect: "Omzet groeit met de cloudmarkt; +0,04 score per niveau in datacenter en AI.", year: 2006, maxLevel: 5, costMult: 12),
+    DivSpec(id: "memory", name: "Geheugen (DRAM/NAND)", icon: "memorychip", desc: "Eigen RAM- en flashfabriek. Zeer cyclisch: boom en bust.", effect: "Winst hangt af van de geheugencyclus. Verhoogt marges van je apparaten en de prestaties van datacenter-/AI-chips (HBM).", year: 1972, maxLevel: 5, costMult: 8, field: "memory", needs: "u_memory"),
+    DivSpec(id: "packaging", name: "Packaging & test (OSAT)", icon: "shippingbox", desc: "Eigen verpakkings- en testlijnen.", effect: "−10% packagingkosten per niveau en omzet uit klantwerk.", year: 1978, maxLevel: 4, costMult: 4, field: "packaging", needs: "u_packaging"),
+    DivSpec(id: "assembly", name: "Assemblage & apparaten", icon: "wrench.and.screwdriver", desc: "Bouw zelf rekenmachines, pc's, laptops, telefoons en auto-modules met je eigen chips.", effect: "Elk niveau verwerkt 20% van je chips in eigen apparaten: grotere omzet, extra marge.", year: 1975, maxLevel: 5, costMult: 5, field: "assembly", needs: "u_assembly"),
+    DivSpec(id: "software", name: "Software & ecosysteem", icon: "chevron.left.forwardslash.chevron.right", desc: "Besturingssystemen, compilers, drivers, ontwikkeltools en AI-modellen.", effect: "Elk niveau geeft ruimte voor één softwareproject (zie Software & AI). Eigen software maakt je chips aantrekkelijker.", year: 1982, maxLevel: 5, costMult: 4, field: "software", needs: "u_software"),
+    DivSpec(id: "equipment", name: "Equipment & tooling", icon: "gearshape.2", desc: "Eigen machinebouw voor fabs.", effect: "−6% fab-bouwkosten per niveau en omzet uit machineverkoop.", year: 1985, maxLevel: 5, costMult: 9, field: "litho", needs: "u_equipment"),
+    DivSpec(id: "foundry", name: "Foundry-diensten", icon: "building.columns", desc: "Verkoop ongebruikte fabcapaciteit aan andere chipbedrijven.", effect: "Ongebruikte wafers leveren omzet op (1/3 van de overcapaciteit per niveau).", year: 1987, maxLevel: 3, costMult: 3, field: "process", needs: "u_foundry"),
+    DivSpec(id: "display", name: "Schermen (LCD/OLED)", icon: "display", desc: "Eigen schermfabriek voor laptops en telefoons.", effect: "Verhoogt de marge van je apparaten (pc, laptop, telefoon, console).", year: 1990, maxLevel: 4, costMult: 7, field: "display", needs: "u_display"),
+    DivSpec(id: "battery", name: "Accu's & power-ICs", icon: "battery.100", desc: "Batterijen en voedingschips.", effect: "+0,04 marktscore per niveau in telefoon, laptop, IoT en auto.", year: 1995, maxLevel: 4, costMult: 5, field: "power", needs: "u_battery"),
+    DivSpec(id: "cloud", name: "Cloud & datacenters", icon: "cloud", desc: "Verhuur rekenkracht op je eigen chips.", effect: "Omzet groeit met de cloudmarkt; +0,04 score per niveau in datacenter en AI.", year: 2006, maxLevel: 5, costMult: 12, field: "software", needs: "u_cloud"),
+    DivSpec(id: "ip", name: "IP-licenties", icon: "doc.badge.gearshape", desc: "Verkoop je architectuur en ontwerpblokken in licentie (zoals ARM).", effect: "Royalty's die groeien met je architectuurvoorsprong; halveert kosten van patentclaims.", year: 1980, maxLevel: 4, costMult: 3, field: "design", needs: "u_ip"),
+    DivSpec(id: "materials", name: "Materialen & chemie", icon: "flask", desc: "Eigen siliciumwafers, gassen en fotolak.", effect: "−4% kosten eigen wafers per niveau en tekorten raken je minder.", year: 1985, maxLevel: 4, costMult: 4, field: "process", needs: "u_materials"),
 ]
 let divSpecById: [String: DivSpec] = Dictionary(uniqueKeysWithValues: divSpecs.map { ($0.id, $0) })
 

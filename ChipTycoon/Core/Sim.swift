@@ -10,7 +10,7 @@ extension GameState {
     var econFactor: Double { clamp(1 + modSum("econ"), 0.4, 1.3) }
     func segMod(_ id: String) -> Double { clamp(1 + modSum("econ") + modSum("seg:" + id), 0.2, 2.5) }
     var memIndex: Double { clamp(1 + 0.4 * sin(memPhase) + modSum("mem"), 0.5, 1.6) }
-    var capMod: Double { clamp(1 + modSum("cap"), 0.2, 1) }
+    var capMod: Double { clamp(1 + modSum("cap") * (1 - 0.12 * Double(level("materials"))), 0.2, 1) }
     var devSlots: Int { 1 + (labLevel + 1) / 2 }
     var researchSlots: Int { 1 + labLevel / 2 }
     var foundryPriceMod: Double { 1 + modSum("foundry") }
@@ -20,7 +20,8 @@ extension GameState {
     /// Bonussen op de marktscore uit secties (software, accu, cloud, geheugen).
     func divisionBonus(_ seg: String) -> Double {
         var b = 0.0
-        if ["pc", "laptop", "server", "dc", "phone", "console"].contains(seg) { b += 0.05 * Double(level("software")) }
+        b += softwareBonus(seg)
+        if ["dc", "ai"].contains(seg) { b += toolEffect("aicluster", per: 0.03, cap: 0.2) }
         if ["phone", "laptop", "iot", "auto"].contains(seg) { b += 0.04 * Double(level("battery")) }
         if ["dc", "ai"].contains(seg) { b += 0.04 * Double(level("cloud")) + 0.04 * Double(level("memory")) }
         return b
@@ -109,7 +110,7 @@ extension GameState {
     static func makeRivals(_ g: inout GameState) -> [Rival] {
         func r(_ id: String, _ name: String, _ start: Double, _ end: Double?, _ w: [String: Double]) -> Rival {
             var base: [String: Double] = [:]
-            for k in w.keys { base[k] = -0.1 + g.rand() * 0.45 }
+            for k in w.keys { base[k] = -0.1 + g.rand() * 0.45 + g.difficulty.rivalShift }
             return Rival(id: id, name: name, start: start, end: end, w: w, base: base, str: base)
         }
         return [
@@ -124,8 +125,10 @@ extension GameState {
         ]
     }
 
-    static func new(name: String, legal: Legal, startYear y0: Double, seed: UInt64 = 42) -> GameState {
+    static func new(name: String, legal: Legal, startYear y0: Double, seed: UInt64 = 42, difficulty: Difficulty = .normal, tempo: Tempo = .marathon) -> GameState {
         var g = GameState(companyName: name, startYearChosen: y0)
+        g.difficulty = difficulty
+        g.tempo = tempo
         g.rng = seed &* 0x9E3779B97F4A7C15 &+ 1
         g.t = Int(((y0 - startYear) * 12).rounded())
         let y = g.year
@@ -176,6 +179,10 @@ extension GameState {
         case .inc: cash *= 1.2; g.founderPct = 0.8
         case .ipo: break
         }
+        cash *= difficulty.cashMult
+        // Onderzoeksvelden: de kennis van de industrie tot nu toe
+        let startLvl = max(0, min(60, Int((y0 - startYear) * 0.9)) + difficulty.startFieldBonus)
+        for f in fieldSpecs { g.fieldLevel[f.id] = startLvl }
         g.entities = [Entity(id: 0, name: name, legal: legal == .ipo ? .bv : legal, parent: nil, cash: cash)]
         g.entities[0].capexBook = fabValue
         g.labLevel = min(legal.maxLab, 1 + (y0 >= 1990 ? 1 : 0) + (y0 >= 2005 ? 1 : 0) + (y0 >= 2015 ? 1 : 0))
