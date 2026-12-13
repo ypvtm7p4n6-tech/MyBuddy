@@ -48,7 +48,7 @@ final class SearchIndexTests: XCTestCase {
     func testPageEntryCountMatchesPageDestinations() {
         let required = NavigationTestSupport.allDestinations().filter { requiresPageEntry($0) }
         XCTAssertEqual(SearchIndex.pages.count, required.count)
-        XCTAssertEqual(SearchIndex.pages.count, 31)
+        XCTAssertEqual(SearchIndex.pages.count, 32)
         XCTAssertEqual(SearchIndex.pages.count, PageCatalog.all.count + SettingsPage.allCases.count)
         // Elke bestemming heeft precies een regel.
         XCTAssertEqual(Set(SearchIndex.pages.map { $0.destination }).count, SearchIndex.pages.count)

@@ -132,8 +132,8 @@ final class PageCatalogTests: XCTestCase {
 
     // MARK: De Bibliotheek
 
-    func testTheLibraryHasThirteenRowsInThreeGroups() {
-        XCTAssertEqual(PageCatalog.library.count, 13)
+    func testTheLibraryHasFourteenRowsInThreeGroups() {
+        XCTAssertEqual(PageCatalog.library.count, 14)
         XCTAssertEqual(LibrarySection.allCases, [.month, .saving, .planning])
         XCTAssertEqual(LibrarySection.allCases.map { $0.title }, ["Deze maand", "Sparen en beleggen", "Plannen"])
         XCTAssertEqual(PageCatalog.library(in: .month).map { $0.destination },
