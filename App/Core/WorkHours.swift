@@ -154,15 +154,22 @@ struct WorkLedger {
             let pieces = shift.pieces(calendar: calendar)
             // De onbetaalde pauze volgt de duur van de HELE dienst en wordt evenredig over de dagen verdeeld.
             let breaks = WorkMath.distribute(rules.breakMinutes(forShiftMinutes: shift.durationMinutes), over: pieces.map { $0.minutes })
+            let startComponents = calendar.dateComponents([.hour, .minute], from: shift.start)
+            let firstStart = (startComponents.hour ?? 0) * 60 + (startComponents.minute ?? 0)
             for (index, piece) in pieces.enumerated() {
-                let paid = max(0, piece.minutes - breaks[index])
-                let factor = rules.factorHundredths(on: piece.day)
+                let pieceBreak = min(breaks[index], piece.minutes)
+                // Een dagstuk kan meer factoren hebben (avond- of nachttoeslag): de pauze gaat evenredig over die stukken.
+                let segments = rules.factorSegments(on: piece.day, startMinute: index == 0 ? firstStart : 0, minutes: piece.minutes)
+                let segmentBreaks = WorkMath.distribute(pieceBreak, over: segments.map { $0.minutes })
                 var day = days[piece.day.dayNumber] ?? Day()
-                day.paidMinutes += paid
-                day.breakMinutes += min(breaks[index], piece.minutes)
-                day.weighted100 += paid * factor
+                for (segment, segmentBreak) in zip(segments, segmentBreaks) {
+                    let paid = max(0, segment.minutes - segmentBreak)
+                    day.paidMinutes += paid
+                    day.weighted100 += paid * segment.factor
+                    day.byFactor[segment.factor, default: 0] += paid
+                }
+                day.breakMinutes += pieceBreak
                 day.shifts += index == 0 ? 1 : 0
-                day.byFactor[factor, default: 0] += paid
                 days[piece.day.dayNumber] = day
                 lastShiftDay = max(lastShiftDay ?? piece.day.dayNumber, piece.day.dayNumber)
             }

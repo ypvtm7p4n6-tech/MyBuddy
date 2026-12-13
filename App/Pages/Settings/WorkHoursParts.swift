@@ -43,8 +43,8 @@ struct WorkPayRulesSection: View {
         }
     }
 
-    private func add(_ kind: PayRuleKind) {
-        store.mutate { $0.work.rules.payRules.append(PayRule(kind: kind, factor: 1.5)) }
+    private func add(_ kind: PayRuleKind, factor: Double = 1.5) {
+        store.mutate { $0.work.rules.payRules.append(PayRule(kind: kind, factor: factor)) }
     }
 
     private var hasHolidayRule: Bool {
@@ -67,6 +67,8 @@ struct WorkPayRulesSection: View {
             Button(WorkText.addHolidayRuleTitle) { add(.holiday) }
                 .disabled(hasHolidayRule)
             Button(WorkText.addDateTitle) { add(.date(CalendarDay(date: store.today))) }
+            // Avond- of nachttoeslag: standaard 20:00 tot 06:00, × 1,25 (aan te passen in de rij).
+            Button(WorkText.addWindowTitle) { add(.timeWindow(start: 20 * 60, end: 6 * 60), factor: 1.25) }
         } label: {
             Label(WorkText.addRuleTitle, systemImage: "plus.circle")
                 .frame(minHeight: Theme.minTapTarget)
@@ -94,6 +96,29 @@ private struct WorkPayRuleRow: View {
         }, set: { var r = rule; r.kind = .date(CalendarDay(date: $0)); onChange(r) })
     }
 
+    /// Begin of einde van een tijdvenster als klok (de datum doet er niet toe). Begin en einde gelijk mag niet: dan schuift het
+    /// andere einde een kwartier op.
+    private func windowEdge(start: Bool) -> Binding<Date> {
+        Binding(get: {
+            guard case .timeWindow(let a, let b) = rule.kind else { return Date() }
+            let minute = start ? a : b
+            return YearMonth.calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0,
+                                           of: YearMonth.calendar.startOfDay(for: Date())) ?? Date()
+        }, set: { date in
+            guard case .timeWindow(let a, let b) = rule.kind else { return }
+            let c = YearMonth.calendar.dateComponents([.hour, .minute], from: date)
+            let minute = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            var newStart = start ? minute : a
+            var newEnd = start ? b : minute
+            if newStart == newEnd {
+                if start { newEnd = (newEnd + 15) % 1440 } else { newStart = (newStart + 1425) % 1440 }
+            }
+            var r = rule
+            r.kind = .timeWindow(start: newStart, end: newEnd)
+            onChange(r)
+        })
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(WorkText.ruleTitle(rule), isOn: enabled)
@@ -101,6 +126,14 @@ private struct WorkPayRuleRow: View {
             if case .date = rule.kind {
                 DatePicker("Datum", selection: day, displayedComponents: .date)
                     .datePickerStyle(.compact)
+                    .environment(\.locale, Fmt.locale)
+                    .frame(minHeight: Theme.minTapTarget)
+            }
+            if case .timeWindow = rule.kind {
+                DatePicker("Van", selection: windowEdge(start: true), displayedComponents: .hourAndMinute)
+                    .environment(\.locale, Fmt.locale)
+                    .frame(minHeight: Theme.minTapTarget)
+                DatePicker("Tot", selection: windowEdge(start: false), displayedComponents: .hourAndMinute)
                     .environment(\.locale, Fmt.locale)
                     .frame(minHeight: Theme.minTapTarget)
             }

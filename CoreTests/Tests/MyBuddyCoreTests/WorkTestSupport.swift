@@ -119,6 +119,8 @@ func referenceFactorHundredths(on date: Date, rules: WorkRules, calendar: Calend
         case .weekday(let n): if n == weekday { factors.append(hundredths) }
         case .holiday: if isHoliday { factors.append(hundredths) }
         case .date(let other): if other.year == year && other.month == month && other.day == day { factors.append(hundredths) }
+        // Tijdvensters gelden per minuut; de datasets van deze referentie hebben er geen (zie WorkTimeWindowTests).
+        case .timeWindow: break
         }
     }
     if factors.isEmpty { return 100 }

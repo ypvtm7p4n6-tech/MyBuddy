@@ -79,6 +79,7 @@ enum WorkText {
     static let addWeekdayTitle = "Weekdag"
     static let addHolidayRuleTitle = "Feestdag"
     static let addDateTitle = "Eigen datum"
+    static let addWindowTitle = "Avond of nacht"
 
     /// Voetnoot bij de keuze van de bron: ook het verleden volgt de agenda.
     static let sourceFooter = "Dit geldt ook voor eerdere maanden vanaf je startdatum. Maanden zonder diensten in je agenda krijgen geen salaris."
@@ -148,7 +149,15 @@ enum WorkText {
         case .weekday(let n): return weekdayTitle(n)
         case .holiday: return "Feestdag"
         case .date(let day): return Fmt.longDate(day)
+        case .timeWindow(let start, let end): return "Avond en nacht \(clock(start))–\(clock(end))"
         }
+    }
+
+    /// "22:00", "06:30": minuten na middernacht als klok.
+    static func clock(_ minute: Int) -> String {
+        let m = ((minute % 1440) + 1440) % 1440
+        let h = m / 60, mm = m % 60
+        return "\(h < 10 ? "0" : "")\(h):\(mm < 10 ? "0" : "")\(mm)"
     }
 
     /// De toeslag in één regel: "Zondag × 1,5".

@@ -20,6 +20,22 @@ enum PayRuleKind: Hashable, Sendable {
     case holiday
     /// Eén bepaalde datum.
     case date(CalendarDay)
+    /// Een tijdvenster op elke dag, in minuten na middernacht (avond- of nachttoeslag). Mag over middernacht lopen: 22:00–06:00 is
+    /// `timeWindow(start: 1320, end: 360)`. Begin en einde gelijk telt niet.
+    case timeWindow(start: Int, end: Int)
+}
+
+extension PayRuleKind {
+    /// Raakt dit venster de minuut `minute` (0..<1440) van een dag? Alleen voor `timeWindow`; de andere soorten gaan over hele dagen.
+    func windowContains(minute: Int) -> Bool {
+        guard case .timeWindow(let start, let end) = self, start != end else { return false }
+        return start < end ? (minute >= start && minute < end) : (minute >= start || minute < end)
+    }
+
+    var isTimeWindow: Bool {
+        if case .timeWindow = self { return true }
+        return false
+    }
 }
 
 extension PayRuleKind: Codable {
@@ -32,6 +48,13 @@ extension PayRuleKind: Codable {
             self = .weekday(n)
         } else if text.hasPrefix("date:"), let day = CalendarDay(key: String(text.dropFirst(5))) {
             self = .date(day)
+        } else if text.hasPrefix("window:") {
+            // "window:1320-360": begin en einde in minuten na middernacht.
+            let parts = text.dropFirst(7).split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 2, (0..<1440).contains(parts[0]), (0..<1440).contains(parts[1]), parts[0] != parts[1] else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Onbekend venster: \(text)"))
+            }
+            self = .timeWindow(start: parts[0], end: parts[1])
         } else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Onbekende toeslag: \(text)"))
         }
@@ -43,6 +66,7 @@ extension PayRuleKind: Codable {
         case .holiday: try c.encode("holiday")
         case .weekday(let n): try c.encode("weekday:\(n)")
         case .date(let day): try c.encode("date:\(day.key)")
+        case .timeWindow(let start, let end): try c.encode("window:\(start)-\(end)")
         }
     }
 }
@@ -246,7 +270,13 @@ extension WorkRules {
 
     /// De factor van een dag in honderdsten (150 = 1,5): `.highest` pakt de hoogste van de toeslagen die voor die dag gelden (zonder
     /// toeslag 100), `.add` telt de toeslagen boven of onder 1,0 bij elkaar op (nooit onder 0). Een uitgezette toeslag telt niet.
+    /// Tijdvensters tellen hier niet: zij gelden per minuut (`factorSegments`).
     func factorHundredths(on day: CalendarDay) -> Int {
+        combined(dayFactors(on: day))
+    }
+
+    /// De factoren van de toeslagen die de hele dag gelden (weekdag, feestdag, datum).
+    func dayFactors(on day: CalendarDay) -> [Int] {
         var matching: [Int] = []
         var holiday: Bool?
         for rule in payRules where rule.isEnabled {
@@ -258,13 +288,53 @@ extension WorkRules {
                 if holiday == true { matching.append(rule.factorHundredths) }
             case .date(let date):
                 if date == day { matching.append(rule.factorHundredths) }
+            case .timeWindow:
+                break
             }
         }
-        guard !matching.isEmpty else { return 100 }
+        return matching
+    }
+
+    /// De toeslagen samen: de hoogste of opgeteld; zonder toeslag 100.
+    func combined(_ factors: [Int]) -> Int {
+        guard !factors.isEmpty else { return 100 }
         switch combine {
-        case .highest: return matching.max() ?? 100
-        case .add: return max(0, 100 + matching.reduce(0) { $0 + ($1 - 100) })
+        case .highest: return factors.max() ?? 100
+        case .add: return max(0, 100 + factors.reduce(0) { $0 + ($1 - 100) })
         }
+    }
+
+    /// De minuten van één dagstuk van een dienst, opgedeeld naar factor: het stuk begint op minuut `startMinute` van `day` en duurt
+    /// `minutes` minuten (binnen die dag). Zonder aangezette tijdvensters is het één stuk met de dagfactor. Elk stuk krijgt de toeslagen
+    /// van de dag plus de vensters die het raakt, samengevoegd zoals `combine` zegt. Stukken met dezelfde factor worden samengevoegd.
+    func factorSegments(on day: CalendarDay, startMinute: Int, minutes: Int) -> [(factor: Int, minutes: Int)] {
+        guard minutes > 0 else { return [] }
+        let dayList = dayFactors(on: day)
+        let windows = payRules.filter { $0.isEnabled && $0.kind.isTimeWindow }
+        guard !windows.isEmpty else { return [(combined(dayList), minutes)] }
+        let start = min(max(startMinute, 0), 1439)
+        let end = min(start + minutes, 1440)
+        var cuts: Set<Int> = [start, end]
+        for rule in windows {
+            if case .timeWindow(let a, let b) = rule.kind {
+                for edge in [a, b] where edge > start && edge < end { cuts.insert(edge) }
+            }
+        }
+        let points = cuts.sorted()
+        var result: [(factor: Int, minutes: Int)] = []
+        for (from, to) in zip(points, points.dropFirst()) where to > from {
+            let active = windows.filter { $0.kind.windowContains(minute: from) }.map(\.factorHundredths)
+            let factor = combined(dayList + active)
+            if let last = result.last, last.factor == factor {
+                result[result.count - 1].minutes += to - from
+            } else {
+                result.append((factor, to - from))
+            }
+        }
+        // Een stuk dat langer is dan de rest van de dag (zomertijd) houdt zijn laatste factor voor de rest.
+        let counted = result.reduce(0) { $0 + $1.minutes }
+        if counted < minutes, !result.isEmpty { result[result.count - 1].minutes += minutes - counted }
+        return result
     }
 }
 
