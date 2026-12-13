@@ -70,7 +70,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 /// agenda) staat in de groep Rekenen, tussen Rekenen en Koersen.
 enum SettingsPage: String, CaseIterable, Hashable {
     case account, password, deleteAccount, conflictBackups,
-         calculations, prices, data, layout, about, importReview, startDate, workHours
+         calculations, prices, data, layout, about, importReview, startDate, workHours, notifications
 
     var title: String {
         switch self {
@@ -86,6 +86,7 @@ enum SettingsPage: String, CaseIterable, Hashable {
         case .importReview: return "Importoverzicht"
         case .startDate: return "Startdatum"
         case .workHours: return "Werkuren"
+        case .notifications: return "Meldingen"
         }
     }
 
@@ -103,6 +104,7 @@ enum SettingsPage: String, CaseIterable, Hashable {
         case .importReview: return "square.and.arrow.down"
         case .startDate: return "calendar.badge.plus"
         case .workHours: return "clock"
+        case .notifications: return "bell"
         }
     }
 
@@ -111,7 +113,7 @@ enum SettingsPage: String, CaseIterable, Hashable {
         switch self {
         case .password, .deleteAccount, .conflictBackups: return .account
         case .importReview, .startDate: return .data
-        case .account, .calculations, .prices, .workHours, .data, .layout, .about: return nil
+        case .account, .calculations, .prices, .workHours, .notifications, .data, .layout, .about: return nil
         }
     }
 
@@ -120,7 +122,7 @@ enum SettingsPage: String, CaseIterable, Hashable {
     var pane: SettingsPage { parent ?? self }
 
     /// De zeven hoofdpagina's, in de volgorde van de lijst op de tab (iOS) en van de panes (Mac).
-    static let panes: [SettingsPage] = [.account, .calculations, .workHours, .prices, .data, .layout, .about]
+    static let panes: [SettingsPage] = [.account, .calculations, .workHours, .notifications, .prices, .data, .layout, .about]
 }
 
 // MARK: - Bestemmingen

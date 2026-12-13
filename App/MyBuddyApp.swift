@@ -10,6 +10,8 @@ struct MyBuddyApp: App {
     @State private var session = ActiveSession()
     /// De agenda voor de uren van je salaris: één voor de hele app, ook in het Instellingen-venster van de Mac.
     @State private var workCalendar: WorkCalendarController
+    /// De meldingen van dit apparaat (inplannen bij het systeem).
+    @State private var reminders = ReminderScheduler()
     #if DEBUG
     @State private var demo: DemoSession? = nil
     #endif
@@ -38,7 +40,7 @@ struct MyBuddyApp: App {
         .commands { AppCommands(session: session) }
 
         // Instellingen is op de Mac een eigen venster (Cmd+komma), geen tab.
-        SettingsScene(session: session, auth: auth, cloud: cloud, workCalendar: workCalendar)
+        SettingsScene(session: session, auth: auth, cloud: cloud, workCalendar: workCalendar, reminders: reminders)
         #else
         WindowGroup {
             windowContent
@@ -51,6 +53,7 @@ struct MyBuddyApp: App {
         content
             .environment(session)
             .environment(workCalendar)
+            .environment(reminders)
             .tint(Theme.accent)
             #if os(macOS)
             .frame(minWidth: 640, minHeight: 640)

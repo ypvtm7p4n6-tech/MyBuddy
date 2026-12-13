@@ -16,6 +16,8 @@ struct RootView: View {
     #endif
     /// De agenda voor de uren van je salaris (nil in previews zonder agenda).
     @Environment(WorkCalendarController.self) private var workCalendar: WorkCalendarController?
+    /// De meldingen van dit apparaat (nil in previews).
+    @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -35,7 +37,17 @@ struct RootView: View {
                     Task { await store.refreshPrices() }
                     // Terug uit Instellingen van het systeem kan de toegang veranderd zijn; een nieuwe dag vraagt nieuwe diensten.
                     Task { await refreshWorkCalendar() }
+                    Task {
+                        await reminders?.refreshAuthorization()
+                        await reminders?.reschedule(data: store.data)
+                    }
                 }
+            }
+            // Meldingen volgen je gegevens: kort na een wijziging (een reeks wijzigingen telt één keer) worden ze opnieuw ingepland.
+            .task(id: store.data) {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled else { return }
+                await reminders?.reschedule(data: store.data)
             }
             // Verandert er iets in de agenda, dan worden de diensten kort daarna opnieuw gelezen (een reeks wijzigingen telt één keer).
             .task(id: workCalendar?.changeCount ?? 0) {

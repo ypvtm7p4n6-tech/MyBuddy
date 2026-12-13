@@ -96,7 +96,8 @@ enum SearchIndex {
             settingsPage(.about, ["versie", "privacy", "bronnen", "disclaimer", "over"]),
             settingsPage(.importReview, ["importeren", "excel", "csv", "controleren"]),
             settingsPage(.startDate, ["beginnen", "startdatum", "begindatum", "vanaf", "opnieuw beginnen", "eerste dag", "beginsaldo"]),
-            settingsPage(.workHours, ["agenda", "uren", "toeslag", "zondag", "feestdag", "pauze", "werken", "rooster", "diensten", "kalender"])
+            settingsPage(.workHours, ["agenda", "uren", "toeslag", "zondag", "feestdag", "pauze", "werken", "rooster", "diensten", "kalender", "avond", "nacht", "nachttoeslag"]),
+            settingsPage(.notifications, ["meldingen", "melding", "herinnering", "notificatie", "seintje", "salarisdag", "waarschuwing"])
         ]
     }
 

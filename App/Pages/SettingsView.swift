@@ -36,6 +36,7 @@ struct SettingsView: View {
         Section {
             SettingsLinkRow(page: .calculations, subtitle: calculationsSummary)
             SettingsLinkRow(page: .workHours, subtitle: WorkText.settingsSummary(store.data))
+            SettingsLinkRow(page: .notifications, subtitle: ReminderText.summary(ReminderStore.load()))
             SettingsLinkRow(page: .prices, subtitle: pricesSummary)
         }
     }

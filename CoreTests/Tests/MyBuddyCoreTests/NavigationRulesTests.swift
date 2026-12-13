@@ -152,8 +152,8 @@ final class NavigationRulesTests: XCTestCase {
     }
 
     func testSettingsPanesAreTheSevenMainPagesAndEverySubpageBelongsToOne() {
-        XCTAssertEqual(SettingsPage.panes, [.account, .calculations, .workHours, .prices, .data, .layout, .about])
-        XCTAssertEqual(SettingsPage.panes.count, 7)
+        XCTAssertEqual(SettingsPage.panes, [.account, .calculations, .workHours, .notifications, .prices, .data, .layout, .about])
+        XCTAssertEqual(SettingsPage.panes.count, 8)
         XCTAssertEqual(SettingsPage.workHours.pane, .workHours, "Werkuren is een eigen pane, tussen Rekenen en Koersen")
         for page in SettingsPage.allCases {
             XCTAssertTrue(SettingsPage.panes.contains(page.pane), "\(page) hoort bij een pane")

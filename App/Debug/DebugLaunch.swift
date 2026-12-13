@@ -135,6 +135,7 @@ enum DebugLaunch {
         case "data": return .settings(.data)
         case "startdate": return .settings(.startDate)
         case "workhours", "werkuren": return .settings(.workHours)
+        case "notifications", "meldingen": return .settings(.notifications)
         case "wagechange": return .wageChange(store.now.adding(1))
         case "layout": return .settings(.layout)
         case "about": return .settings(.about)

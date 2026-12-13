@@ -32,6 +32,8 @@ struct SettingsDestination: View {
             StartDatePage()
         case .workHours:
             WorkHoursPage()
+        case .notifications:
+            NotificationsPage()
         }
     }
 }
