@@ -135,6 +135,8 @@ enum Destination: Hashable {
     case income, salary, expenses, distribute, bank, cashflow
     case pots, pot(UUID), portfolio, holding(UUID)
     case goals, goal(UUID), savingsGoal, accelerators, buffer, projection, purchase
+    /// De tijdlijn: wat er gebeurde en wat er komt, op één tijdas (Plannen).
+    case timeline
     /// Het loon vanaf een maand wijzigen: een pagina onder Salaris (bereikt via de kaart "Loon per maand"), geen blad.
     case wageChange(YearMonth)
     /// Hulpmiddelen (de lijst van vier rekenpagina's).
@@ -152,7 +154,7 @@ extension Destination {
             return true
         case .flow, .income, .salary, .expenses, .distribute, .bank, .cashflow,
              .pots, .pot, .portfolio, .holding,
-             .goals, .goal, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .wageChange,
+             .goals, .goal, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline, .wageChange,
              .tools, .settingsRoot, .settings:
             return false
         }
@@ -179,7 +181,7 @@ extension Destination {
             return [.settingsRoot]
         case .home, .library, .flow, .income, .expenses, .distribute, .bank, .cashflow,
              .pots, .portfolio,
-             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase,
+             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline,
              .tools, .settingsRoot:
             return []
         }
@@ -228,7 +230,7 @@ enum NavigationRules {
             return (tab: current, path: settingsPath(to: destination, from: path))
         case .flow, .income, .salary, .expenses, .distribute, .bank, .cashflow,
              .pots, .pot, .portfolio, .holding,
-             .goals, .goal, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .wageChange,
+             .goals, .goal, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline, .wageChange,
              .tools:
             return (tab: .library, path: normalize(destination.parents + [destination]))
         }

@@ -11,11 +11,11 @@ final class PageCatalogTests: XCTestCase {
 
     // MARK: De tabel
 
-    func testTheTableHasNineteenPagesInOrder() {
+    func testTheTableHasTwentyPagesInOrder() {
         XCTAssertEqual(PageCatalog.all.map { $0.destination }, [
             .home, .library, .flow, .income, .salary, .expenses, .distribute, .bank, .cashflow,
             .pots, .portfolio, .goals, .savingsGoal, .buffer, .accelerators, .projection, .purchase,
-            .tools, .settingsRoot
+            .timeline, .tools, .settingsRoot
         ])
     }
 
@@ -38,6 +38,7 @@ final class PageCatalogTests: XCTestCase {
             (.accelerators, "Versnellers", "bolt", .mustard),
             (.projection, "Toekomstschatting", "calendar.badge.clock", .plum),
             (.purchase, "Aankoopcheck", "cart", .plum),
+            (.timeline, "Tijdlijn", "calendar.day.timeline.left", .plum),
             (.tools, "Hulpmiddelen", "wrench.and.screwdriver", .plum),
             (.settingsRoot, "Instellingen", "gearshape", .sage)
         ]
@@ -119,7 +120,7 @@ final class PageCatalogTests: XCTestCase {
         XCTAssertTrue(found("rest naar bankrekening").contains(.distribute))
         XCTAssertTrue(found("opnemen naar").contains(.pots))
         XCTAssertTrue(found("meer spaarpotten").contains(.goals))
-        XCTAssertEqual(PageCatalog.all.count, 19)
+        XCTAssertEqual(PageCatalog.all.count, 20)
         // Loon wijzigen (D6) is een bestemming met ouders, geen pagina van de catalogus en zonder eigen zoekregel: je komt er via
         // Salaris. Het heeft dus geen eigen regel en de catalogus telt niet mee.
         let wageChange = Destination.wageChange(YearMonth(year: 2026, month: 11))
@@ -139,7 +140,7 @@ final class PageCatalogTests: XCTestCase {
                        [.flow, .income, .expenses, .distribute, .bank, .cashflow])
         XCTAssertEqual(PageCatalog.library(in: .saving).map { $0.destination }, [.pots, .portfolio])
         XCTAssertEqual(PageCatalog.library(in: .planning).map { $0.destination },
-                       [.goals, .buffer, .accelerators, .projection, .purchase])
+                       [.goals, .buffer, .accelerators, .projection, .purchase, .timeline])
         let all = LibrarySection.allCases.flatMap { PageCatalog.library(in: $0) }
         XCTAssertEqual(all, PageCatalog.library, "de groepen samen zijn de lijst, in tabelvolgorde")
     }

@@ -79,6 +79,18 @@ final class FeatureUITests: XCTestCase {
     }
 }
 
+extension FeatureUITests {
+    func testTheTimelineOpensThePageBehindAnItem() {
+        app.launchArguments = ["-mybuddy-demo", "-mybuddy-open", "timeline"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Tijdlijn"].waitForExistence(timeout: 10), "de Tijdlijn opent")
+        let salary = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Salaris'")).firstMatch
+        XCTAssertTrue(salary.waitForExistence(timeout: 10), "de tijdlijn toont een salaris")
+        salary.tap()
+        XCTAssertTrue(app.navigationBars["Salaris"].waitForExistence(timeout: 5), "een salaris op de tijdlijn opent Salaris")
+    }
+}
+
 /// iPad: de onderdelen van de Bibliotheek in de zijbalk openen hun pagina (zoals Apple TV en Apple Muziek). Alleen op een iPad.
 final class SidebarUITests: XCTestCase {
     func testASidebarItemOpensItsPage() throws {

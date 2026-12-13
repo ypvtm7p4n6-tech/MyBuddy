@@ -80,6 +80,7 @@ struct LibraryFigures {
         case .accelerators: return acceleratorsRow()
         case .projection: return LibraryRowFigures(subtitle: "Wat is het over x jaar?")
         case .purchase: return LibraryRowFigures(subtitle: "Is het je werkuren waard?")
+        case .timeline: return LibraryRowFigures(subtitle: "Wat er gebeurde en wat er komt")
         default: return LibraryRowFigures()
         }
     }

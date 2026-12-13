@@ -53,7 +53,7 @@ struct SearchEntry: Identifiable, Hashable {
             if id.hasPrefix("income-") || id.hasPrefix("expense-") { return .lines }
             return .pages
         case .home, .library, .flow, .salary, .distribute, .bank, .cashflow, .pots, .portfolio,
-             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .tools, .wageChange:
+             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline, .tools, .wageChange:
             return .pages
         }
     }

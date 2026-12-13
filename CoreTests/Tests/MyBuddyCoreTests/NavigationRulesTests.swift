@@ -17,7 +17,7 @@ enum NavigationTestSupport {
             .home, .library, .flow,
             .income, .salary, .expenses, .distribute, .bank, .cashflow,
             .pots, .pot(idA), .portfolio, .holding(idB),
-            .goals, .goal(idA), .savingsGoal, .accelerators, .buffer, .projection, .purchase,
+            .goals, .goal(idA), .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline,
             .wageChange(YearMonth(year: 2026, month: 11)),
             .tools, .settingsRoot
         ]
@@ -52,10 +52,11 @@ enum NavigationTestSupport {
         case .settingsRoot: return 21
         case .settings: return 22
         case .wageChange: return 23
+        case .timeline: return 24
         }
     }
 
-    static let caseCount = 24
+    static let caseCount = 25
 
     /// De ouders die par. 1.2 van docs/design2/plan.md voor elke bestemming noemt, los van de implementatie.
     static func expectedParents(_ destination: Destination) -> [Destination] {
@@ -69,7 +70,7 @@ enum NavigationTestSupport {
             if let parent = page.parent { return [.settingsRoot, .settings(parent)] }
             return [.settingsRoot]
         case .home, .library, .flow, .income, .expenses, .distribute, .bank, .cashflow,
-             .pots, .portfolio, .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase,
+             .pots, .portfolio, .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline,
              .tools, .settingsRoot:
             return []
         }
@@ -249,7 +250,7 @@ final class NavigationRulesTests: XCTestCase {
 
     func testGoOpensEveryPageInTheLibraryWithItsParents() {
         let pages: [Destination] = [.flow, .income, .expenses, .distribute, .bank, .cashflow, .pots, .portfolio,
-                                    .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .tools]
+                                    .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline, .tools]
         for destination in pages {
             for current in AppTab.allCases {
                 let result = NavigationRules.go(destination, from: current, path: [.bank, .income])

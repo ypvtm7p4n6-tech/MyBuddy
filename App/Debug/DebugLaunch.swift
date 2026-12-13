@@ -124,6 +124,7 @@ enum DebugLaunch {
         case "buffer": return .buffer
         case "savingsgoal": return .savingsGoal
         case "purchase": return .purchase
+        case "timeline", "tijdlijn": return .timeline
         case "cashflow": return .cashflow
         case "account": return .settings(.account)
         case "password": return .settings(.password)

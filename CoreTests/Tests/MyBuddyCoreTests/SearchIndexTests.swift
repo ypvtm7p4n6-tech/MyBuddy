@@ -22,7 +22,7 @@ final class SearchIndexTests: XCTestCase {
         switch destination {
         case .home, .library, .flow, .income, .salary, .expenses, .distribute, .bank, .cashflow,
              .pots, .portfolio,
-             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase,
+             .goals, .savingsGoal, .accelerators, .buffer, .projection, .purchase, .timeline,
              .tools, .settingsRoot:
             return true
         case .pot, .holding, .goal, .wageChange:
