@@ -18,6 +18,8 @@ struct RootView: View {
     @Environment(WorkCalendarController.self) private var workCalendar: WorkCalendarController?
     /// De meldingen van dit apparaat (nil in previews).
     @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
+    /// Een tik op een melding: de pagina waar ze over gaat.
+    private let notificationRouter = NotificationRouter.shared
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -43,6 +45,9 @@ struct RootView: View {
                     }
                 }
             }
+            // Een tik op een melding opent de pagina waar ze over gaat, ook als de app er net voor opstartte.
+            .onChange(of: notificationRouter.pending) { _, _ in openNotificationTarget() }
+            .onAppear { openNotificationTarget() }
             // Meldingen volgen je gegevens: kort na een wijziging (een reeks wijzigingen telt één keer) worden ze opnieuw ingepland.
             .task(id: store.data) {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -153,6 +158,15 @@ struct RootView: View {
         // `.onScrollDown` bestaat alleen op iOS en iPadOS.
         content
         #endif
+    }
+
+    // MARK: Meldingen
+
+    private func openNotificationTarget() {
+        guard let destination = notificationRouter.pending else { return }
+        notificationRouter.pending = nil
+        router.showCurrentMonth(store.now)
+        router.go(destination)
     }
 
     // MARK: Agenda

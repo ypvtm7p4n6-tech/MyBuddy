@@ -17,6 +17,8 @@ struct MyBuddyApp: App {
     #endif
 
     init() {
+        // Een tik op een melding moet binnenkomen, ook als de app er voor moest opstarten.
+        NotificationRouter.shared.install()
         #if DEBUG
         if DebugLaunch.isDemo {
             _demo = State<DemoSession?>(initialValue: DemoSession())

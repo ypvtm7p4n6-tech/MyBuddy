@@ -10,7 +10,7 @@ final class SidebarItemTests: XCTestCase {
     }
 
     func testEverySidebarItemOpensItsPageWithTheSameNameAndSymbol() {
-        XCTAssertEqual(AppTab.sidebarItems.compactMap(\.rootDestination), [.flow, .pots, .portfolio, .goals])
+        XCTAssertEqual(AppTab.sidebarItems.compactMap(\.rootDestination), [.flow, .pots, .portfolio, .goals, .timeline])
         for item in AppTab.sidebarItems {
             guard let destination = item.rootDestination, let info = PageCatalog.info(destination) else {
                 return XCTFail("\(item) heeft geen pagina in de catalogus")

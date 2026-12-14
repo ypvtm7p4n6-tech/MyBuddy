@@ -15,13 +15,14 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
     case home, library, search
     /// iPad en Mac: de onderdelen van de Bibliotheek als eigen items in de zijbalk (een `TabSection`, zoals de Bibliotheek in de
     /// zijbalk van Apple Muziek en Apple TV). Op de iPhone staan ze niet in de tabbalk; daar open je ze via de Bibliotheek.
-    case flowItem = "sidebar-flow", potsItem = "sidebar-pots", portfolioItem = "sidebar-portfolio", goalsItem = "sidebar-goals"
+    case flowItem = "sidebar-flow", potsItem = "sidebar-pots", portfolioItem = "sidebar-portfolio", goalsItem = "sidebar-goals",
+         timelineItem = "sidebar-timeline"
 
     /// De drie tabs van de tabbalk (iPhone) en de bovenste drie items van de zijbalk (iPad en Mac).
     static var allCases: [AppTab] { [.home, .library, .search] }
 
     /// De items van de sectie Bibliotheek in de zijbalk, in de volgorde van de Bibliotheek.
-    static let sidebarItems: [AppTab] = [.flowItem, .potsItem, .portfolioItem, .goalsItem]
+    static let sidebarItems: [AppTab] = [.flowItem, .potsItem, .portfolioItem, .goalsItem, .timelineItem]
 
     var id: String { rawValue }
 
@@ -33,6 +34,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .potsItem: return .pots
         case .portfolioItem: return .portfolio
         case .goalsItem: return .goals
+        case .timelineItem: return .timeline
         }
     }
 
@@ -46,6 +48,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .potsItem: return "Spaarpotten"
         case .portfolioItem: return "Beleggingen"
         case .goalsItem: return "Doelen"
+        case .timelineItem: return "Tijdlijn"
         }
     }
 
@@ -59,6 +62,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .potsItem: return "tray.full"
         case .portfolioItem: return "chart.line.uptrend.xyaxis"
         case .goalsItem: return "flag.checkered"
+        case .timelineItem: return "calendar.day.timeline.left"
         }
     }
 }

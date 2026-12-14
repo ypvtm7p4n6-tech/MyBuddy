@@ -9,7 +9,7 @@ final class Router {
     var tab: AppTab = .home
     /// Het pad van elke tab. Van tab wisselen wist niets; een tik op de actieve tab brengt je terug naar de wortel.
     var paths: [AppTab: [Destination]] = [.home: [], .library: [], .search: [],
-                                         .flowItem: [], .potsItem: [], .portfolioItem: [], .goalsItem: []]
+                                         .flowItem: [], .potsItem: [], .portfolioItem: [], .goalsItem: [], .timelineItem: []]
     /// De pagina waarvan de blokvolgorde wordt aangepast (laat het blad "Volgorde aanpassen" zien).
     var orderPage: BlockPage?
 

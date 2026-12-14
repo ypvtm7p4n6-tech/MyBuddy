@@ -235,14 +235,16 @@ struct WorkHoursPage: View {
                 ForEach(HoursPeriodBasis.allCases) { Text(WorkText.periodBasisTitle($0)).tag($0) }
             }
             .frame(minHeight: Theme.minTapTarget)
+            IntStepperRow(title: "Eindigt eerder", value: setting(\.periodOffsetDays), range: 0...27, unit: "dagen")
             if let next = d.upcomingPayoutDays(count: 1, after: store.today).first {
-                let range = WorkPeriods.period(forPayoutOn: next, salary: d.salarySettings(forPayoutOn: next), basis: work.periodBasis)
+                let range = WorkPeriods.period(forPayoutOn: next, salary: d.salarySettings(forPayoutOn: next), basis: work.periodBasis,
+                                               offsetDays: work.periodOffsetDays)
                 MonthExplanation(text: "De uitbetaling van \(Fmt.longDayMonth(next)) rekent met de uren van \(WorkText.periodText(range)).")
             }
         } header: {
             SectionHeader("Periode")
         } footer: {
-            SettingsFootnote("Deze periode: de uren tot je salarisdag. De vorige periode: de uren van de periode daarvoor, zoals veel werkgevers een maand later uitbetalen.")
+            SettingsFootnote("Deze periode: de uren tot je salarisdag. De vorige periode: de uren van de periode daarvoor, zoals veel werkgevers een maand later uitbetalen. Eindigt eerder: sluit je werkgever de uren een paar dagen voor de uitbetaling af, vul dan in hoeveel dagen.")
         }
     }
 

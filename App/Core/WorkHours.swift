@@ -78,10 +78,15 @@ struct WorkSettings: Codable, Equatable, Sendable {
     var allDayShiftHours: Double?
     var rules = WorkRules()
     var snapshot: WorkSnapshot?
+    /// De periode van de uren eindigt zoveel dagen vóór de uitbetaling (0...27): veel werkgevers sluiten de uren een paar dagen eerder
+    /// af. 0 is de standaard (dan wordt er niets geschreven).
+    var periodOffsetDays = 0 {
+        didSet { periodOffsetDays = WorkPeriods.clampedOffset(periodOffsetDays) }
+    }
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case hoursSource, calendarTitle, periodBasis, allDayShiftHours, rules, snapshot }
+    enum CodingKeys: String, CodingKey { case hoursSource, calendarTitle, periodBasis, allDayShiftHours, rules, snapshot, periodOffsetDays }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -93,6 +98,7 @@ struct WorkSettings: Codable, Equatable, Sendable {
         }
         rules = (try? c.decodeIfPresent(WorkRules.self, forKey: .rules)) ?? WorkRules()
         snapshot = try? c.decodeIfPresent(WorkSnapshot.self, forKey: .snapshot)
+        periodOffsetDays = WorkPeriods.clampedOffset((try? c.decodeIfPresent(Int.self, forKey: .periodOffsetDays)) ?? 0)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -103,6 +109,7 @@ struct WorkSettings: Codable, Equatable, Sendable {
         if let hours = allDayShiftHours, hours.isFinite { try c.encode(hours, forKey: .allDayShiftHours) }
         if rules != WorkRules() { try c.encode(rules, forKey: .rules) }
         try c.encodeIfPresent(snapshot, forKey: .snapshot)
+        if periodOffsetDays != 0 { try c.encode(periodOffsetDays, forKey: .periodOffsetDays) }
     }
 
     /// Heeft de gebruiker iets ingesteld? De afgeleide diensten tellen niet (die komen vanzelf uit de agenda).
@@ -119,13 +126,20 @@ enum WorkPeriods {
     /// De dagen (dagnummers, `CalendarDay.dayNumber`) waarvan de uren een uitbetaling op `day` betalen. Maandelijks: de kalendermaand
     /// van de uitbetaling (`.current`) of de maand ervoor (`.previous`). Om de N weken of dagen: de `7 N` (of `N`) dagen die OP de
     /// uitbetaaldag eindigen, of de periode daarvoor. `salary` geeft het schema.
-    static func period(forPayoutOn day: CalendarDay, salary: SalarySettings, basis: HoursPeriodBasis) -> ClosedRange<Int> {
+    static func period(forPayoutOn day: CalendarDay, salary: SalarySettings, basis: HoursPeriodBasis,
+                       offsetDays: Int = 0) -> ClosedRange<Int> {
+        let shift = clampedOffset(offsetDays)
         guard let cycle = salary.cycleDays else {
             let month = basis == .current ? day.yearMonth : day.yearMonth.adding(-1)
-            return month.firstDayNumber...(month.firstDayNumber + month.dayCount - 1)
+            return (month.firstDayNumber - shift)...(month.firstDayNumber + month.dayCount - 1 - shift)
         }
-        let end = basis == .current ? day.dayNumber : day.dayNumber - cycle
+        let end = (basis == .current ? day.dayNumber : day.dayNumber - cycle) - shift
         return (end - cycle + 1)...end
+    }
+
+    /// De verschuiving binnen 0...27 dagen (een periode schuift nooit een hele maand op).
+    static func clampedOffset(_ days: Int) -> Int {
+        min(max(days, 0), 27)
     }
 }
 
@@ -291,7 +305,7 @@ extension FinanceData {
         guard usesCalendarHours else { return nil }
         let calendar = YearMonth.calendar
         let wage = salarySettings(forPayoutOn: day)
-        let range = WorkPeriods.period(forPayoutOn: day, salary: salary, basis: work.periodBasis)
+        let range = WorkPeriods.period(forPayoutOn: day, salary: salary, basis: work.periodBasis, offsetDays: work.periodOffsetDays)
         let ledger = workLedger
         let snapshot = work.snapshot
         // Tot en met deze dag kent de agenda alles; daarna is het gemiddelde.

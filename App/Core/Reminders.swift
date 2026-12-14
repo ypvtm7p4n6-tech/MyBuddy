@@ -46,6 +46,9 @@ struct Reminder: Identifiable, Equatable, Sendable {
     let fireDate: Date
     let title: String
     let body: String
+    /// Waar een tik op de melding heen gaat, als tekst (de schermen maken er een pagina van, `ReminderLink`): "distribute",
+    /// "cashflow", "pot:<uuid>" of "goal:<uuid>".
+    let link: String
 }
 
 enum ReminderRules {
@@ -70,9 +73,10 @@ extension FinanceData {
         func at(_ day: CalendarDay) -> Date? {
             calendar.date(bySettingHour: settings.hour, minute: settings.minute, second: 0, of: day.date(calendar: calendar))
         }
-        func add(_ kind: ReminderKind, _ key: String, _ day: CalendarDay, _ title: String, _ body: String) {
+        func add(_ kind: ReminderKind, _ key: String, _ day: CalendarDay, _ title: String, _ body: String, link: String) {
             guard let fire = at(day), fire > now else { return }
-            result.append(Reminder(id: "\(ReminderRules.idPrefix)\(kind.rawValue).\(key)", kind: kind, fireDate: fire, title: title, body: body))
+            result.append(Reminder(id: "\(ReminderRules.idPrefix)\(kind.rawValue).\(key)", kind: kind, fireDate: fire, title: title,
+                                   body: body, link: link))
         }
 
         // Salaris, saldo onder nul en doelen: dezelfde items als de tijdlijn (vanaf morgen voor het saldo: de dag ervoor waarschuwen).
@@ -83,13 +87,22 @@ extension FinanceData {
             case .salary where settings.payday:
                 let amount = item.amountCents.map { Fmt.euro(CentsMath.value($0)) } ?? ""
                 add(.payday, item.day.key, item.day, "Je salaris komt vandaag binnen",
-                    amount.isEmpty ? "Kijk bij Verdelen wat je ermee doet." : "\(amount) komt op je rekening. Kijk bij Verdelen wat je ermee doet.")
+                    amount.isEmpty ? "Kijk bij Verdelen wat je ermee doet." : "\(amount) komt op je rekening. Kijk bij Verdelen wat je ermee doet.",
+                    link: "distribute")
             case .lowBalance where settings.lowBalance:
                 let warnDay = max(today, item.day.adding(days: -1))
                 add(.lowBalance, item.day.key, warnDay, warnDay == item.day ? "Je saldo dreigt vandaag onder nul te komen" : "Morgen dreigt je saldo onder nul te komen",
-                    item.detail.map { "\($0). Kijk bij Dag voor dag wat er gebeurt." } ?? "Kijk bij Dag voor dag wat er gebeurt.")
+                    item.detail.map { "\($0). Kijk bij Dag voor dag wat er gebeurt." } ?? "Kijk bij Dag voor dag wat er gebeurt.",
+                    link: "cashflow")
             case .potGoal where settings.goals, .lifeGoal where settings.goals:
-                add(.goal, item.id, item.day, "Deze maand haal je een doel", [item.title, item.detail].compactMap { $0 }.joined(separator: ". ") + ".")
+                let link: String
+                switch item.target {
+                case .pot(let id): link = "pot:\(id.uuidString)"
+                case .goal(let id): link = "goal:\(id.uuidString)"
+                default: link = "timeline"
+                }
+                add(.goal, item.id, item.day, "Deze maand haal je een doel", [item.title, item.detail].compactMap { $0 }.joined(separator: ". ") + ".",
+                    link: link)
             default:
                 break
             }
@@ -116,7 +129,7 @@ extension FinanceData {
             for (day, entry) in totals {
                 let what = entry.count == 1 ? "1 spaarpot of belegging" : "\(entry.count) spaarpotten en beleggingen"
                 add(.transfers, day.key, day, "Vandaag overschrijven naar je spaarpotten",
-                    "\(Fmt.euro(CentsMath.value(entry.cents))) naar \(what), zoals bij Verdelen staat.")
+                    "\(Fmt.euro(CentsMath.value(entry.cents))) naar \(what), zoals bij Verdelen staat.", link: "distribute")
             }
         }
 

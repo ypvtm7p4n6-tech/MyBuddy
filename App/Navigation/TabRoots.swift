@@ -24,7 +24,7 @@ struct TabRoot: View {
             TabStack(.search) {
                 SearchTab()
             }
-        case .flowItem, .potsItem, .portfolioItem, .goalsItem:
+        case .flowItem, .potsItem, .portfolioItem, .goalsItem, .timelineItem:
             // Een zijbalkitem (iPad en Mac): de pagina zelf is de wortel van een eigen stapel.
             TabStack(tab) {
                 if let destination = tab.rootDestination {

@@ -45,6 +45,8 @@ struct SystemReminderCenter: ReminderCenter {
         content.title = reminder.title
         content.body = reminder.body
         content.sound = .default
+        // Een tik op de melding opent de pagina waar ze over gaat (`NotificationRouter`, `ReminderLink`).
+        content.userInfo = [ReminderLink.userInfoKey: reminder.link]
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
@@ -114,5 +116,39 @@ final class ReminderScheduler {
         }
         // Tel wat het systeem echt heeft staan: zo zegt de pagina alleen wat er ingepland is.
         scheduledCount = await center.pendingIdentifiers().filter { $0.hasPrefix(ReminderRules.idPrefix) }.count
+    }
+}
+
+// MARK: - Een tik op een melding
+
+/// Ontvangt een tik op een melding van MyBuddy (ook als de app eerst nog moest opstarten) en onthoudt de pagina waar ze over gaat;
+/// `RootView` opent die pagina met de router. Toont meldingen ook als de app open is.
+@MainActor
+@Observable
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationRouter()
+
+    /// De pagina die een tik vroeg en die nog niet geopend is.
+    var pending: Destination?
+
+    /// Zet deze router als delegate van het meldingencentrum (bij het opstarten, vóór een tik binnen kan komen).
+    func install() {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let link = response.notification.request.content.userInfo[ReminderLink.userInfoKey] as? String
+        Task { @MainActor in
+            if let link, let destination = ReminderLink.destination(link) {
+                NotificationRouter.shared.pending = destination
+            }
+            completionHandler()
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
     }
 }
