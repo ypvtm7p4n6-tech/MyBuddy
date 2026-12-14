@@ -99,7 +99,9 @@ extension FeatureUITests {
         XCTAssertTrue(app.navigationBars["Meldingen"].waitForExistence(timeout: 10), "de pagina Meldingen opent")
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Meldingen van MyBuddy'")).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        toggle.tap()
+        // De schakelaar zelf staat rechts in de rij; een tik op de tekst zet hem niet om.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        if (toggle.value as? String) == "0" { toggle.switches.firstMatch.tap() }
         // De vraag van iOS zelf: "MyBuddy wil je meldingen sturen".
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "Sta toe", "Toestaan"])).firstMatch
