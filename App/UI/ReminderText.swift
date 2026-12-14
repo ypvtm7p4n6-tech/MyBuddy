@@ -33,6 +33,15 @@ enum ReminderText {
         }
     }
 
+    /// "3 meldingen ingepland", "1 melding ingepland", "Geen meldingen ingepland".
+    static func scheduledText(_ count: Int) -> String {
+        switch count {
+        case 0: return "Geen meldingen ingepland"
+        case 1: return "1 melding ingepland"
+        default: return "\(count) meldingen ingepland"
+        }
+    }
+
     /// "9:05", "17:30".
     static func time(hour: Int, minute: Int) -> String {
         "\(hour):\(minute < 10 ? "0" : "")\(minute)"

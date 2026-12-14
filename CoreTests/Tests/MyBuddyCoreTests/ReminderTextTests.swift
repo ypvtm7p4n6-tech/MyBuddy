@@ -12,6 +12,12 @@ final class ReminderTextTests: XCTestCase {
         XCTAssertEqual(ReminderText.time(hour: 17, minute: 30), "17:30")
     }
 
+    func testScheduledText() {
+        XCTAssertEqual(ReminderText.scheduledText(0), "Geen meldingen ingepland")
+        XCTAssertEqual(ReminderText.scheduledText(1), "1 melding ingepland")
+        XCTAssertEqual(ReminderText.scheduledText(12), "12 meldingen ingepland")
+    }
+
     func testEveryKindHasATitleAndDetail() {
         for kind in ReminderKind.allCases {
             XCTAssertFalse(ReminderText.kindTitle(kind).isEmpty)

@@ -51,6 +51,12 @@ struct NotificationsPage: View {
             Section {
                 Toggle(ReminderText.masterTitle, isOn: binding(\.isEnabled))
                     .frame(minHeight: Theme.minTapTarget)
+                if settings.isEnabled, scheduler?.authorized == true {
+                    // Wat er echt bij het systeem staat ingepland (niet alleen wat de rekenmotor zou plannen).
+                    Text(ReminderText.scheduledText(scheduler?.scheduledCount ?? 0))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 if settings.isEnabled {
                     DatePicker(ReminderText.timeTitle, selection: timeBinding, displayedComponents: .hourAndMinute)
                         .environment(\.locale, Fmt.locale)

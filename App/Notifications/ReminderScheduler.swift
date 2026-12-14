@@ -108,15 +108,11 @@ final class ReminderScheduler {
         guard settings.isEnabled else { scheduledCount = 0; return }
         if authorized == nil { authorized = await center.isAuthorized() }
         guard authorized == true else { scheduledCount = 0; return }
-        var count = 0
         for reminder in data.reminders(now: now, settings: settings, calendar: calendar) {
-            do {
-                try await center.add(reminder, calendar: calendar)
-                count += 1
-            } catch {
-                continue
-            }
+            // Een melding die het systeem weigert slaat de rest niet over.
+            try? await center.add(reminder, calendar: calendar)
         }
-        scheduledCount = count
+        // Tel wat het systeem echt heeft staan: zo zegt de pagina alleen wat er ingepland is.
+        scheduledCount = await center.pendingIdentifiers().filter { $0.hasPrefix(ReminderRules.idPrefix) }.count
     }
 }

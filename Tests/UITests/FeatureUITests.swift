@@ -91,6 +91,24 @@ extension FeatureUITests {
     }
 }
 
+extension FeatureUITests {
+    /// Echte meldingen in de simulator: aanzetten, de toestemmingsvraag van iOS beantwoorden, en het systeem heeft ze ingepland.
+    func testTurningOnNotificationsSchedulesThemWithTheSystem() {
+        app.launchArguments = ["-mybuddy-demo", "-mybuddy-open", "notifications"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Meldingen"].waitForExistence(timeout: 10), "de pagina Meldingen opent")
+        let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Meldingen van MyBuddy'")).firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.tap()
+        // De vraag van iOS zelf: "MyBuddy wil je meldingen sturen".
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "Sta toe", "Toestaan"])).firstMatch
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        let scheduled = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'ingepland' AND NOT (label BEGINSWITH 'Geen')")).firstMatch
+        XCTAssertTrue(scheduled.waitForExistence(timeout: 15), "het systeem heeft meldingen ingepland; zichtbaar: \(app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.label))")
+    }
+}
+
 /// iPad: de onderdelen van de Bibliotheek in de zijbalk openen hun pagina (zoals Apple TV en Apple Muziek). Alleen op een iPad.
 final class SidebarUITests: XCTestCase {
     func testASidebarItemOpensItsPage() throws {
