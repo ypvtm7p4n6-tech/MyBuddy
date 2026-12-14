@@ -74,6 +74,7 @@ struct LibraryPageRow: View {
     var body: some View {
         MediaRow(symbol: info.symbol, hue: info.hue, title: info.title, subtitle: figures.subtitle, value: figures.value,
                  valueColor: valueColor, destination: info.destination, showsCurrentMonth: showsCurrentMonth)
+            .pageContextMenu(info.destination, showsCurrentMonth: showsCurrentMonth)
     }
 
     private var valueColor: Color {

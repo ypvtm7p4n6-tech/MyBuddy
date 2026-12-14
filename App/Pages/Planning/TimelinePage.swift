@@ -52,6 +52,7 @@ struct TimelinePage: View {
                             TimelineTodayRow()
                         }
                         TimelineRow(item: item, today: todayDay) { open(item) }
+                            .modifier(TimelineItemMenu(item: item))
                     }
                 } header: {
                     SectionHeader(Fmt.month(month.month).capitalized)
@@ -147,6 +148,21 @@ private struct TimelineRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel([item.title, when, amountText].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// Lang indrukken op een item: de pagina erachter openen, of de dag tonen in Dag voor dag.
+private struct TimelineItemMenu: ViewModifier {
+    let item: TimelineItem
+
+    func body(content: Content) -> some View {
+        if let destination = TimelinePage.destination(for: item.target) {
+            let extra = destination == .cashflow || item.isMonthOnly
+                ? [] : [PageMenuAction(title: "Toon in Dag voor dag", symbol: "list.bullet.rectangle", destination: .cashflow)]
+            content.pageContextMenu(destination, showsCurrentMonth: true, extra: extra)
+        } else {
+            content
+        }
     }
 }
 

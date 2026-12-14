@@ -90,4 +90,19 @@ final class TouchPathUITests: XCTestCase {
         doelen.tap()
         XCTAssertTrue(app.navigationBars["Doelen"].waitForExistence(timeout: 5), "het pictogram opent Doelen")
     }
+
+    func testLongPressOnALibraryRowShowsOpen() {
+        // Zoals Apple Muziek: lang indrukken toont een voorbeeld met acties.
+        app.terminate()
+        app.launchArguments = ["-mybuddy-demo", "-mybuddy-tab", "library"]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Uitgaven'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "de Bibliotheek heeft de rij Uitgaven")
+        row.press(forDuration: 1.2)
+        let open = app.buttons["Openen"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "het contextmenu toont Openen")
+        XCTAssertTrue(app.buttons["Vorige maand bekijken"].exists, "een maandpagina heeft Vorige maand bekijken")
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Uitgaven"].waitForExistence(timeout: 5), "Openen opent Uitgaven")
+    }
 }

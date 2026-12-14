@@ -164,7 +164,10 @@ struct HoldingAlbumHeader: View {
         if holding.hasTicker {
             refreshPill
         }
-        PillButton("Bewerken", symbol: "pencil") { onEdit() }
+        // Bewerken staat in het menu "…" rechtsboven; als pil alleen als er geen andere actie is (dan blijft de kop niet leeg).
+        if holding.isTracked && !holding.hasTicker {
+            PillButton("Bewerken", symbol: "pencil") { onEdit() }
+        }
     }
 
     /// Koers vernieuwen: de hoofdactie van een belegging die haar koers volgt, anders een gewone pil. Tijdens het ophalen is hij uit.

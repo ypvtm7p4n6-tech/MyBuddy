@@ -140,6 +140,6 @@ struct PotAlbumHeader: View {
     private var pills: some View {
         PillButton("Storten", symbol: "plus.circle", style: .prominent) { onAction(.deposit) }
         PillButton("Opnemen", symbol: "minus.circle") { onAction(.withdraw) }
-        PillButton("Bewerken", symbol: "pencil") { onEdit() }
+        // Bewerken staat in het menu "…" rechtsboven: zo passen de twee hoofdacties naast elkaar, zoals Afspelen en Shuffle in Apple Muziek.
     }
 }

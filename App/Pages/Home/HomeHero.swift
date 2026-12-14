@@ -57,12 +57,42 @@ struct HomeDistributeHero: View {
         let notes = HomeHeroNotes.list(board: board, current: month, percentWarning: percentWarning)
         HeroCard(hue: .olive, eyebrow: "\(MoneyLabels.remaining) in \(Fmt.month(month))", symbol: "square.split.2x2") {
             BigAmount(value: board.left(current: month), font: Theme.heroAmount, color: Theme.onTile, label: MoneyLabels.remaining)
+            // Waar het getal vandaan komt: dezelfde drie cijfers als bovenaan Verdelen. Vult de kaart, die even hoog is als die met de grafiek.
+            HomeHeroFigures(items: [("Inkomen", board.income), ("Uitgaven", board.expensesTotal),
+                                    ("Verdeeld", board.distributedShown(current: month))])
             if !notes.isEmpty {
                 HomeHeroNoteList(notes: notes)
             }
         } pills: {
             PillLink("Verdelen", style: .onTile, destination: .distribute, showsCurrentMonth: true)
         }
+    }
+}
+
+/// Drie kleine cijfers naast elkaar op een kaart (onder elkaar bij grote tekst). Eén element per cijfer voor VoiceOver.
+struct HomeHeroFigures: View {
+    let items: [(title: String, value: Double)]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                                                  : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        layout {
+            ForEach(items.indices, id: \.self) { index in
+                let item = items[index]
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.title)
+                        .font(.caption)
+                        .foregroundStyle(Theme.onTileSecondary)
+                    Text(Fmt.euro(item.value))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.onTile)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.top, 4)
     }
 }
 

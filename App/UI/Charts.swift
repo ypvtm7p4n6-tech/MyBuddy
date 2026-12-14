@@ -502,7 +502,8 @@ struct TrendChart: View {
                         .symbol(.diamond)
                         .symbolSize(64)
                         .foregroundStyle(markerColor(marker))
-                        .annotation(position: .bottom, spacing: 2) {
+                        // Boven het punt en binnen het vlak: een laagste punt ligt onderaan, vlak boven de datum-as.
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             Text(marker.label)
                                 .font(.caption)
                                 .foregroundStyle(markerTextColor(marker))
