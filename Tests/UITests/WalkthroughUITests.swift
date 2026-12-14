@@ -63,7 +63,11 @@ final class WalkthroughUITests: XCTestCase {
             back()
         }
 
-        // De nieuwe Tijdlijn, rechtstreeks via de Bibliotheek: de rij pictogrammen bovenaan.
+        // De nieuwe Tijdlijn, rechtstreeks via de Bibliotheek: de rij pictogrammen bovenaan. Eerst omhoog scrollen: na omlaag scrollen
+        // is de tabbalk gekrompen en staat Bibliotheek er niet.
+        app.swipeDown(velocity: .slow)
+        app.swipeDown(velocity: .slow)
+        pause()
         let library = app.buttons["Bibliotheek"].firstMatch
         if library.waitForExistence(timeout: 5) {
             library.tap()
