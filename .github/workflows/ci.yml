@@ -128,12 +128,15 @@ jobs:
           PHONE=$(xcrun simctl list devices available | grep -E "iPhone 1[0-9] Pro \(" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
           xcrun simctl boot "$PHONE" || true
           xcrun simctl bootstatus "$PHONE" -b >/dev/null
+          # Eerst bouwen, dan pas opnemen: zo staat er geen wachttijd op de video.
+          xcodebuild build-for-testing -project MyBuddy.xcodeproj -scheme MyBuddy -destination "id=$PHONE" \
+            -derivedDataPath walkthrough-build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|\*\* " | tail -n 5 || true
           xcrun simctl io "$PHONE" recordVideo --codec h264 --force screenshots/iphone-rondleiding.mp4 &
           REC=$!
           sleep 2
-          TEST_RUNNER_WALKTHROUGH=1 xcodebuild test -project MyBuddy.xcodeproj -scheme MyBuddy \
-            -destination "id=$PHONE" -only-testing:MyBuddyUITests/WalkthroughUITests CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep -E "error:|Test Case|\*\* " | tail -n 20 || true
+          TEST_RUNNER_WALKTHROUGH=1 xcodebuild test-without-building -project MyBuddy.xcodeproj -scheme MyBuddy \
+            -destination "id=$PHONE" -derivedDataPath walkthrough-build -only-testing:MyBuddyUITests/WalkthroughUITests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|Test Case|\*\* " | tail -n 20 || true
           kill -INT $REC || true
           wait $REC || true
           ls -la screenshots/iphone-rondleiding.mp4 || echo "geen video"

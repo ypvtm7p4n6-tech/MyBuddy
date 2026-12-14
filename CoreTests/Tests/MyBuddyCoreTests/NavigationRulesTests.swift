@@ -132,7 +132,7 @@ final class NavigationRulesTests: XCTestCase {
     // MARK: Instellingenpagina's
 
     func testSettingsPagesHaveTitlesSymbolsAndParents() {
-        XCTAssertEqual(SettingsPage.allCases.count, 12)
+        XCTAssertEqual(SettingsPage.allCases.count, 13)
         let titles = SettingsPage.allCases.map { $0.title }
         XCTAssertEqual(Set(titles).count, titles.count, "elke pagina heeft een eigen titel")
         XCTAssertTrue(titles.allSatisfy { !$0.isEmpty })

@@ -30,66 +30,60 @@ final class WalkthroughUITests: XCTestCase {
         app.launch()
         pause(3)
 
-        // Home: de hero-kaarten en de planken.
+        // Home: de hero-kaarten.
         app.swipeLeft()
         pause()
         app.swipeLeft()
-        pause()
-        app.swipeUp()
         pause()
 
-        // Een spaarpot opent met de zoom uit zijn tegel, terug krimpt hij weer in.
+        // Een spaarpot opent met de zoom uit zijn tegel, terug krimpt hij weer in. Rustig scrollen tot de tegel in beeld is.
         let pot = button(startingWith: "Vakantie")
-        if pot.waitForExistence(timeout: 5) {
+        var swipes = 0
+        while !(pot.exists && pot.isHittable) && swipes < 6 {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        if pot.exists && pot.isHittable {
+            pause()
             pot.tap()
-            pause(2.5)
-            app.swipeUp()
+            pause(3)
+            app.swipeUp(velocity: .slow)
             pause()
             back()
+            pause()
         }
-        app.swipeDown()
-        app.swipeDown()
-        pause()
 
         // De balk boven de tabbalk opent Verdelen.
         let bar = button(startingWith: "Nog te verdelen deze maand")
-        if bar.waitForExistence(timeout: 5) {
+        if bar.waitForExistence(timeout: 5) && bar.isHittable {
             bar.tap()
-            pause(2.5)
-            app.swipeUp()
+            pause(3)
+            app.swipeUp(velocity: .slow)
             pause()
             back()
         }
 
-        // De Bibliotheek met de rij pictogrammen, en de nieuwe Tijdlijn.
+        // De nieuwe Tijdlijn, rechtstreeks via de Bibliotheek: de rij pictogrammen bovenaan.
         let library = app.buttons["Bibliotheek"].firstMatch
         if library.waitForExistence(timeout: 5) {
             library.tap()
             pause(2)
         }
+        let chapterRow = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Alle pagina's")).firstMatch
+        if chapterRow.waitForExistence(timeout: 5) {
+            chapterRow.swipeLeft()
+            pause()
+            chapterRow.swipeLeft()
+            pause()
+        }
         let timeline = app.buttons["Tijdlijn"].firstMatch
-        var swipes = 0
-        while !(timeline.exists && timeline.isHittable) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
-        if timeline.exists {
+        if timeline.waitForExistence(timeout: 5) && timeline.isHittable {
             timeline.tap()
-            pause(2.5)
-            app.swipeUp()
+            pause(3)
+            app.swipeUp(velocity: .slow)
             pause()
-            app.swipeUp()
+            app.swipeUp(velocity: .slow)
             pause()
-            back()
-        }
-
-        // Salaris met de uren uit de (demo-)agenda.
-        app.swipeDown()
-        app.swipeDown()
-        let salaryPath = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inkomen'")).firstMatch
-        if salaryPath.waitForExistence(timeout: 5) {
-            salaryPath.tap()
-            pause(2)
             back()
         }
 
