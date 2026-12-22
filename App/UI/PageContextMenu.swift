@@ -29,8 +29,10 @@ private struct PageContextMenuModifier: ViewModifier {
     @Environment(Router.self) private var router
     @Environment(AppStore.self) private var store
 
+    private var info: PageInfo? { PageCatalog.info(destination) }
+
     private var isMonthPage: Bool {
-        PageCatalog.info(destination)?.section == .month && destination != .flow
+        info?.section == .month && destination != .flow
     }
 
     func body(content: Content) -> some View {
@@ -59,23 +61,26 @@ private struct PageContextMenuModifier: ViewModifier {
                 }
             }
         } preview: {
-            PageMenuPreview(destination: destination)
+            PageMenuPreview(symbol: info?.symbol ?? Breadcrumbs.symbol(of: destination),
+                            hue: info?.hue ?? .olive,
+                            title: info?.title ?? Breadcrumbs.title(of: destination, data: store.data))
         }
     }
 }
 
-/// Het voorbeeld bij lang indrukken: het pictogram en de naam van de pagina, zoals de kop van die pagina.
+/// Het voorbeeld bij lang indrukken: het pictogram en de naam van de pagina, zoals de kop van die pagina. iOS toont het
+/// voorbeeld los van de pagina, zonder `AppStore` en `Router` in de omgeving: lees die hier niet (dan stopt de app), geef waarden mee.
 private struct PageMenuPreview: View {
-    let destination: Destination
-    @Environment(AppStore.self) private var store
+    let symbol: String
+    let hue: TileHue
+    let title: String
 
     var body: some View {
-        let info = PageCatalog.info(destination)
         VStack(spacing: 12) {
-            ArtworkTile(symbol: info?.symbol ?? Breadcrumbs.symbol(of: destination), hue: info?.hue ?? .olive, size: .row)
+            ArtworkTile(symbol: symbol, hue: hue, size: .row)
                 .scaleEffect(1.6)
                 .padding(.vertical, 12)
-            Text(info?.title ?? Breadcrumbs.title(of: destination, data: store.data))
+            Text(title)
                 .font(.headline)
                 .foregroundStyle(.primary)
         }

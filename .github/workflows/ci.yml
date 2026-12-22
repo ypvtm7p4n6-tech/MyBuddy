@@ -58,6 +58,14 @@ jobs:
           xcodebuild test -project MyBuddy.xcodeproj -scheme MyBuddy \
             -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep -E "error:|Test Case.*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|\*\* " | tail -n 200
+      - name: Crashrapport bij een fout
+        if: failure()
+        run: |
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/MyBuddy*.ips 2>/dev/null | head -2); do
+            echo "== $f"
+            tail -n +2 "$f" | jq -c '{exception, termination, asi}' || true
+            tail -n +2 "$f" | jq -r '.threads[] | select(.triggered) | .frames[:25][] | .symbol // empty' || true
+          done
 
   build-macos:
     name: Bouwen macOS
