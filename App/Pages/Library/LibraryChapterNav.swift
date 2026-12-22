@@ -13,29 +13,7 @@ struct LibraryChapterNav: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 14) {
                 ForEach(PageCatalog.library) { info in
-                    Button {
-                        if info.section == .month { router.showCurrentMonth(store.now) }
-                        router.open(info.destination)
-                    } label: {
-                        VStack(spacing: 6) {
-                            ArtworkTile(symbol: info.symbol, hue: info.hue, size: .row)
-                            // Breed genoeg voor het langste woord ("Maandoverzicht"), zodat een naam nooit midden in een woord afbreekt; bij grote
-                            // tekst groeit het vakje mee.
-                            Text(info.title)
-                                .font(.caption)
-                                .foregroundStyle(.primary)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .frame(width: labelWidth)
-                        }
-                        .frame(minHeight: Theme.minTapTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .pageContextMenu(info.destination, showsCurrentMonth: info.section == .month)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(info.title)
-                    .accessibilityAddTraits(.isLink)
+                    icon(info)
                 }
             }
             .padding(.vertical, 4)
@@ -46,5 +24,52 @@ struct LibraryChapterNav: View {
         .listRowSeparator(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Alle pagina's")
+    }
+
+    /// Eén pictogram: een tik opent de pagina, lang indrukken toont het menu van die pagina. In een lijst toont iOS bij `contextMenu`
+    /// één menu voor de hele rij (altijd dat van het eerste pictogram); een `Menu` met een hoofdactie hoort bij het pictogram zelf.
+    @ViewBuilder
+    private func icon(_ info: PageInfo) -> some View {
+        #if os(iOS)
+        Menu {
+            PageMenuItems(destination: info.destination, showsCurrentMonth: info.section == .month, router: router, store: store)
+        } label: {
+            iconLabel(info)
+        } primaryAction: {
+            open(info)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(info.title)
+        .accessibilityAddTraits(.isLink)
+        #else
+        Button { open(info) } label: { iconLabel(info) }
+            .buttonStyle(.plain)
+            .pageContextMenu(info.destination, showsCurrentMonth: info.section == .month)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(info.title)
+            .accessibilityAddTraits(.isLink)
+        #endif
+    }
+
+    private func open(_ info: PageInfo) {
+        if info.section == .month { router.showCurrentMonth(store.now) }
+        router.open(info.destination)
+    }
+
+    private func iconLabel(_ info: PageInfo) -> some View {
+        VStack(spacing: 6) {
+            ArtworkTile(symbol: info.symbol, hue: info.hue, size: .row)
+            // Breed genoeg voor het langste woord ("Maandoverzicht"), zodat een naam nooit midden in een woord afbreekt; bij grote
+            // tekst groeit het vakje mee.
+            Text(info.title)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(width: labelWidth)
+        }
+        .frame(minHeight: Theme.minTapTarget)
+        .contentShape(Rectangle())
     }
 }

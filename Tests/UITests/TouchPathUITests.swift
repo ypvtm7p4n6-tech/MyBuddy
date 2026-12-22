@@ -111,7 +111,8 @@ final class TouchPathUITests: XCTestCase {
         source.press(forDuration: 1.2)
         let open = app.buttons["Openen"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5), "\(name): het contextmenu toont Openen; \(screenSummary())")
-        XCTAssertTrue(app.buttons["Vorige maand bekijken"].exists, "\(name): een maandpagina heeft Vorige maand bekijken")
+        XCTAssertTrue(app.buttons["Vorige maand bekijken"].waitForExistence(timeout: 2),
+                      "\(name): een maandpagina heeft Vorige maand bekijken; \(screenSummary())")
         open.tap()
         XCTAssertTrue(app.navigationBars["Uitgaven"].waitForExistence(timeout: 5), "\(name): Openen opent Uitgaven; \(screenSummary())")
     }

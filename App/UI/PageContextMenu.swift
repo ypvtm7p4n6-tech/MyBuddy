@@ -31,39 +31,53 @@ private struct PageContextMenuModifier: ViewModifier {
 
     private var info: PageInfo? { PageCatalog.info(destination) }
 
-    private var isMonthPage: Bool {
-        info?.section == .month && destination != .flow
-    }
-
     func body(content: Content) -> some View {
         content.contextMenu {
-            Button {
-                if showsCurrentMonth { router.showCurrentMonth(store.now) }
-                router.open(destination)
-            } label: {
-                Label("Openen", systemImage: "arrow.up.forward.square")
-            }
-            if isMonthPage {
-                Button {
-                    router.showCurrentMonth(store.now)
-                    router.focusMonth = store.now.adding(-1)
-                    router.open(destination)
-                } label: {
-                    Label("Vorige maand bekijken", systemImage: "calendar.badge.minus")
-                }
-            }
-            ForEach(extra) { action in
-                Button {
-                    router.showCurrentMonth(store.now)
-                    router.open(action.destination)
-                } label: {
-                    Label(action.title, systemImage: action.symbol)
-                }
-            }
+            PageMenuItems(destination: destination, showsCurrentMonth: showsCurrentMonth, extra: extra, router: router, store: store)
         } preview: {
             PageMenuPreview(symbol: info?.symbol ?? Breadcrumbs.symbol(of: destination),
                             hue: info?.hue ?? .olive,
                             title: info?.title ?? Breadcrumbs.title(of: destination, data: store.data))
+        }
+    }
+}
+
+/// De regels van het menu: "Openen", bij een maandpagina "Vorige maand bekijken", en de extra regels. Router en gegevens komen als
+/// waarde binnen, want iOS toont een menu los van de pagina.
+struct PageMenuItems: View {
+    let destination: Destination
+    let showsCurrentMonth: Bool
+    var extra: [PageMenuAction] = []
+    let router: Router
+    let store: AppStore
+
+    private var isMonthPage: Bool {
+        PageCatalog.info(destination)?.section == .month && destination != .flow
+    }
+
+    var body: some View {
+        Button {
+            if showsCurrentMonth { router.showCurrentMonth(store.now) }
+            router.open(destination)
+        } label: {
+            Label("Openen", systemImage: "arrow.up.forward.square")
+        }
+        if isMonthPage {
+            Button {
+                router.showCurrentMonth(store.now)
+                router.focusMonth = store.now.adding(-1)
+                router.open(destination)
+            } label: {
+                Label("Vorige maand bekijken", systemImage: "calendar.badge.minus")
+            }
+        }
+        ForEach(extra) { action in
+            Button {
+                router.showCurrentMonth(store.now)
+                router.open(action.destination)
+            } label: {
+                Label(action.title, systemImage: action.symbol)
+            }
         }
     }
 }
