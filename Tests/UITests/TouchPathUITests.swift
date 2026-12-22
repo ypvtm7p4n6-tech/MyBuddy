@@ -92,17 +92,35 @@ final class TouchPathUITests: XCTestCase {
     }
 
     func testLongPressOnALibraryRowShowsOpen() {
-        // Zoals Apple Muziek: lang indrukken toont een voorbeeld met acties.
+        // De lijstrij heeft ook een ondertitel en een waarde in zijn label; het pictogram bovenaan heet precies "Uitgaven".
+        checkLongPressOnExpenses(NSPredicate(format: "label BEGINSWITH 'Uitgaven' AND label != 'Uitgaven'"), name: "de lijstrij")
+    }
+
+    func testLongPressOnAChapterIconShowsOpen() {
+        checkLongPressOnExpenses(NSPredicate(format: "label == 'Uitgaven'"), name: "het pictogram")
+    }
+
+    /// Zoals Apple Muziek: lang indrukken toont een voorbeeld met acties. "Openen" opent daarna de pagina.
+    private func checkLongPressOnExpenses(_ predicate: NSPredicate, name: String) {
         app.terminate()
         app.launchArguments = ["-mybuddy-demo", "-mybuddy-tab", "library"]
         app.launch()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Uitgaven'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "de Bibliotheek heeft de rij Uitgaven")
-        row.press(forDuration: 1.2)
+        let source = app.buttons.matching(predicate).firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 10), "de Bibliotheek heeft \(name) Uitgaven")
+        reveal(source, swipes: 3)
+        source.press(forDuration: 1.2)
         let open = app.buttons["Openen"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "het contextmenu toont Openen")
-        XCTAssertTrue(app.buttons["Vorige maand bekijken"].exists, "een maandpagina heeft Vorige maand bekijken")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "\(name): het contextmenu toont Openen; \(screenSummary())")
+        XCTAssertTrue(app.buttons["Vorige maand bekijken"].exists, "\(name): een maandpagina heeft Vorige maand bekijken")
         open.tap()
-        XCTAssertTrue(app.navigationBars["Uitgaven"].waitForExistence(timeout: 5), "Openen opent Uitgaven")
+        XCTAssertTrue(app.navigationBars["Uitgaven"].waitForExistence(timeout: 5), "\(name): Openen opent Uitgaven; \(screenSummary())")
+    }
+
+    /// Wat er nu op het scherm staat, op één regel (de CI-log toont alleen de foutregel zelf).
+    private func screenSummary() -> String {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+        let buttons = app.buttons.allElementsBoundByIndex.prefix(40).map(\.label)
+        return "balken: \(bars), knoppen: \(buttons)"
+            .replacingOccurrences(of: "\n", with: " ")
     }
 }
