@@ -74,6 +74,20 @@ shoot_device() {
     shot flow-year -mybuddy-tab library -mybuddy-open flow -mybuddy-period year
     shot tools -mybuddy-tab home -mybuddy-open tools
     shot settings -mybuddy-tab home -mybuddy-settings
+    shot timeline -mybuddy-tab library -mybuddy-open timeline
+    shot expenses -mybuddy-tab library -mybuddy-open expenses
+    shot salary -mybuddy-tab library -mybuddy-open salary
+    shot data -mybuddy-tab home -mybuddy-open data
+    shot data-2 -mybuddy-tab home -mybuddy-open data -mybuddy-scroll-to "Beheer"
+    shot notifications -mybuddy-tab home -mybuddy-open notifications
+    shot calculations -mybuddy-tab home -mybuddy-open calculations
+    shot prices -mybuddy-tab home -mybuddy-open prices
+    shot account -mybuddy-tab home -mybuddy-open account
+    shot about -mybuddy-tab home -mybuddy-open about
+    shot empty-home -mybuddy-demo-empty -mybuddy-tab home
+    shot empty-library -mybuddy-demo-empty -mybuddy-tab library
+    shot empty-pots -mybuddy-demo-empty -mybuddy-tab library -mybuddy-open pots
+    shot empty-timeline -mybuddy-demo-empty -mybuddy-tab library -mybuddy-open timeline
     shot settings-layout -mybuddy-tab home -mybuddy-open layout
     shot order-home -mybuddy-tab home -mybuddy-order home
     # Deze maand

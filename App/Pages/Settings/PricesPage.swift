@@ -37,8 +37,6 @@ struct PricesPage: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.negative)
             }
-        } header: {
-            SectionHeader("Koersen")
         } footer: {
             SettingsFootnote("Koersen komen van Yahoo Finance, met Stooq en CoinGecko als reserve. Het zijn gratis, onofficiële bronnen: gebruik de cijfers als indicatie.")
         }
@@ -75,7 +73,7 @@ struct PricesPage: View {
         Section {
             DisclosureGroup("Geavanceerd") {
                 testRow
-                ForEach(diagnostics, id: \.self) { line in
+                ForEach(Array(diagnostics.enumerated()), id: \.offset) { _, line in
                     Text(line)
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)

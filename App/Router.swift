@@ -17,6 +17,9 @@ final class Router {
     /// Home en de Bibliotheek lezen dit niet: die gaan altijd over de huidige maand (K17).
     var focusMonth: YearMonth = YearMonth.current()
     var periodMode: PeriodMode = .month
+    /// De dag waar Dag voor dag naartoe scrolt zodra de pagina er staat (een dagkaart op Home, een item op de Tijdlijn). De pagina
+    /// wist hem na het scrollen; een andere weg naar een maandpagina ook.
+    var focusDay: Date?
 
     /// De zoektab opent zijn zoekveld zodra dit getal oploopt.
     var searchRequest = 0
@@ -114,7 +117,19 @@ final class Router {
     /// Zet de maandpagina's op de huidige maand en de periode "Maand". Een tegel op Home of een rij in de Bibliotheek gaat altijd
     /// over deze maand; zonder dit kon de pagina nog op een andere maand of periode staan en een ander getal tonen.
     func showCurrentMonth(_ current: YearMonth) {
-        focusMonth = current
+        showMonth(current)
+    }
+
+    /// Zet de maandpagina's op `month` en de periode "Maand": een item van januari opent dus januari, ook als het nu december is.
+    func showMonth(_ month: YearMonth) {
+        focusMonth = month
         periodMode = .month
+        focusDay = nil
+    }
+
+    /// Zet de maandpagina's op de maand van `day`; Dag voor dag scrolt daarna naar die dag.
+    func showDay(_ day: Date) {
+        showMonth(YearMonth(date: day))
+        focusDay = day
     }
 }

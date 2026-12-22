@@ -26,7 +26,7 @@ struct WorkHoursPage: View {
     private var usesCalendar: Bool { work.hoursSource == .calendar }
 
     var body: some View {
-        ListScaffold(title: WorkText.pageTitle) {
+        ListScaffold(title: WorkText.pageTitle, noticeCount: successCount) {
             if let notice {
                 SettingsNotice(text: notice, symbol: "checkmark.circle.fill")
             }
@@ -217,7 +217,6 @@ struct WorkHoursPage: View {
                 Task { await calendar?.refresh(into: store, force: true) }
             }
             .disabled(!access.canRead || calendar?.isRefreshing == true)
-            .listRowBackground(Color.clear)
         } header: {
             SectionHeader(WorkText.calendarTitle)
         } footer: {

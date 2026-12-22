@@ -44,7 +44,7 @@ struct DataPage: View {
     }
 
     var body: some View {
-        ListScaffold(title: "Gegevens") {
+        ListScaffold(title: "Gegevens", noticeCount: successCount + failureCount) {
             noticeRows
             startDateSection
             backupSection
@@ -437,6 +437,7 @@ struct DataPage: View {
     private func loadSample() {
         // loadSampleData stempelt de wijziging zelf voor de cloud.
         store.loadSampleData()
+        if !store.saveFailed { show(success: "De voorbeelddata is geladen. Kijk rond op Home en in de Bibliotheek.") }
         Task { @MainActor in
             await store.refreshPrices(force: true)
         }
@@ -447,5 +448,6 @@ struct DataPage: View {
         store.eraseEverything()
         // Ook wat dit apparaat voor dit account onthoudt (spaardoel-concept, buffer, uurloon) gaat weg.
         clearRememberedChoices(auth: auth, cloud: cloud)
+        if !store.saveFailed { show(success: "Alles is gewist. Je begint met een lege app.") }
     }
 }

@@ -141,7 +141,8 @@ struct PotUpcomingSection: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             // Dezelfde boekingen staan, samen met die van je rekening, op de pagina Dag voor dag.
-            NavigationRow(title: "Dag voor dag", symbol: "calendar", domain: .money, destination: .cashflow)
+            NavigationRow(title: "Dag voor dag", symbol: "calendar", domain: .money, destination: .cashflow,
+                          showsCurrentMonth: true)
         } header: {
             SectionHeader("Komende boekingen", symbol: "calendar.badge.clock", domain: .saving)
         }

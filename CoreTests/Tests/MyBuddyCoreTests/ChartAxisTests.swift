@@ -104,8 +104,8 @@ final class ChartAxisTests: XCTestCase {
     func testMonthStride() {
         XCTAssertEqual([0, 1, 7].map { ChartAxis.monthStride(span: $0) }, [1, 1, 1])
         XCTAssertEqual([8, 14].map { ChartAxis.monthStride(span: $0) }, [2, 2])
-        XCTAssertEqual([15, 26].map { ChartAxis.monthStride(span: $0) }, [3, 3])
-        XCTAssertEqual([27, 50].map { ChartAxis.monthStride(span: $0) }, [6, 6])
+        XCTAssertEqual([15, 20].map { ChartAxis.monthStride(span: $0) }, [3, 3])
+        XCTAssertEqual([21, 50].map { ChartAxis.monthStride(span: $0) }, [6, 6])
         XCTAssertEqual([51, 120].map { ChartAxis.monthStride(span: $0) }, [12, 12])
     }
 

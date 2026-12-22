@@ -72,6 +72,9 @@ struct BankActionSheet: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(footerText)
+                    if action == .fromPot, potID != nil, amount > potBalance + 0.005 {
+                        MonthWarningLine(text: PotMoveText.tooMuchNote(balance: potBalance))
+                    }
                     // Een startdatum die nog moet komen: wat je nu invult valt ervoor en telt niet mee.
                     if let warning = StartDateText.entryBeforeStartWarning(d, at: today) {
                         MonthWarningLine(text: warning)

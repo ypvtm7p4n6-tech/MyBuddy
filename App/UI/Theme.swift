@@ -190,6 +190,8 @@ enum Theme {
     static let textSecondary = Color(light: Color(hex: TilePalette.textSecondaryLight), dark: Color(hex: TilePalette.textSecondaryDark),
                                      lightContrast: Color(hex: TilePalette.textSecondaryLightHC),
                                      darkContrast: Color(hex: TilePalette.textSecondaryDarkHC))
+    /// Het pijltje van een rij die een knop is: even licht als het pijltje dat het systeem bij een link tekent (alleen versiering).
+    static let rowChevron = Color.primary.opacity(0.3)
     /// Tint, knoptekst en interactieve pictogrammen.
     static let accent = Color(light: Color(hex: 0x3F5220), dark: Color(hex: 0xA9C06B),
                               lightContrast: Color(hex: 0x2C3A14), darkContrast: Color(hex: 0xC4D68C))

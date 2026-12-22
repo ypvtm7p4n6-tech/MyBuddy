@@ -601,7 +601,7 @@ private struct TrendAxes: ViewModifier {
             .chartXAxis {
                 AxisMarks(values: model.xTicks) { value in
                     AxisGridLine()
-                    AxisValueLabel {
+                    AxisValueLabel(anchor: labelAnchor(value)) {
                         if let date = value.as(Date.self) {
                             Text(model.xLabel(date))
                                 .font(.caption)
@@ -610,6 +610,14 @@ private struct TrendAxes: ViewModifier {
                     }
                 }
             }
+    }
+
+    /// Een label staat rechts van zijn streepje. Op de rechterrand past dat niet en valt het weg ("10" bij een looptijd van 10 jaar):
+    /// daar staat het links van het streepje.
+    private func labelAnchor(_ value: AxisValue) -> UnitPoint? {
+        guard let date = value.as(Date.self), value.index > 0,
+              let end = model.lines.compactMap({ $0.points.last?.date }).max(), date >= end else { return nil }
+        return .topTrailing
     }
 
     /// Het label van de tick die het dichtst bij `value` ligt.

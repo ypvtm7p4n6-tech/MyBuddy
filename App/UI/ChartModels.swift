@@ -497,7 +497,7 @@ enum ChartAxis {
         switch months {
         case ...7: return 1
         case ...14: return 2
-        case ...26: return 3
+        case ...20: return 3
         case ...50: return 6
         default: return 12
         }

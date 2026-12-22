@@ -165,7 +165,7 @@ enum HomeToolFigures {
             buffer(d, now: now, today: today, setupJSON: bufferSetupJSON),
             accelerators(d, now: now, today: today),
             projection(d, now: now),
-            purchase(d, manualWage: manualWage)
+            purchase(d, now: now, manualWage: manualWage)
         ]
     }
 
@@ -210,8 +210,8 @@ enum HomeToolFigures {
     }
 
     /// "Aankoopcheck": je uurloon, of de uitnodiging het in te vullen.
-    static func purchase(_ d: FinanceData, manualWage: Double) -> HomeToolItem {
-        guard let wage = PurchaseCalc.resolvedWage(manual: manualWage, data: d) else {
+    static func purchase(_ d: FinanceData, now: YearMonth, manualWage: Double) -> HomeToolItem {
+        guard let wage = PurchaseCalc.resolvedWage(manual: manualWage, data: d, in: now) else {
             return HomeToolItem(destination: .purchase, subtitle: "Vul je uurloon in", value: nil, progress: nil)
         }
         return HomeToolItem(destination: .purchase, subtitle: "Je uurloon, netto", value: Fmt.euroExact(wage) + " per uur",

@@ -55,6 +55,11 @@ enum PotMoveText {
         }
     }
 
+    /// Waarom Bewaar uit staat als je meer uit een pot haalt dan erin zit.
+    static func tooMuchNote(balance: Double) -> String {
+        "Er zit \(Fmt.euro(max(balance, 0).cents)) in deze pot. Kies een lager bedrag."
+    }
+
     /// Melding bij de bankrekening als bron of bestemming terwijl het saldo nog niet bekend is: de boeking begint dan het saldo.
     static func bankUnknownNote(amount: Double) -> String {
         "Je banksaldo is nog niet ingevuld. Met deze boeking begint het saldo bij \(Fmt.euro(amount.cents)); vul je echte saldo in op Bankrekening."

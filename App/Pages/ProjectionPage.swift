@@ -16,6 +16,8 @@ struct ProjectionPage: View {
     @State private var target = 0.0
     @State private var loaded = false
     @State private var assumptionsOpen = false
+    /// Loopt op als een knop de invoer verandert: een veld met focus ververst zijn tekst anders niet.
+    @State private var fieldEpoch = 0
 
     private struct ScenarioResult: Identifiable {
         let scenario: ReturnScenario
@@ -147,6 +149,7 @@ struct ProjectionPage: View {
     private var horizonCard: some View {
         Card(title: "Looptijd", symbol: "calendar.badge.clock", domain: .tools, subtitle: "Hoe ver kijk je vooruit?") {
             NumberRow(title: "Over", value: horizonBinding, unit: .plain(unit.title), maxDigits: 1)
+                .id(fieldEpoch)
             Picker("Eenheid", selection: $unit) {
                 ForEach(HorizonUnit.allCases) { Text($0.title).tag($0) }
             }
@@ -158,6 +161,7 @@ struct ProjectionPage: View {
                     ActionButton(title: "\(years) jaar") {
                         unit = .years
                         horizon = Double(years)
+                        fieldEpoch += 1
                     }
                 }
             }
@@ -187,23 +191,30 @@ struct ProjectionPage: View {
     private func assumptionFields(inflation: Double) -> some View {
         VStack(alignment: .leading, spacing: Theme.rowSpacing) {
             NumberRow(title: "Startbedrag", value: $start)
+                .id(fieldEpoch)
             NumberRow(title: "Inleg per maand", value: $monthly)
+                .id(fieldEpoch)
             // Bij een salaris om de zoveel weken of dagen is de voorgestelde inleg een gemiddelde maand.
             if !store.data.salary.isMonthly {
                 PlanningFootnote("De voorgestelde inleg is een gemiddelde maand: je salaris komt niet elke maand even vaak binnen.")
             }
             NumberRow(title: "Rendement per jaar", value: $annualReturn, unit: .percent, maxDigits: 2)
+                .id(fieldEpoch)
             Toggle("In koopkracht van vandaag", isOn: $inflationAdjusted)
                 .frame(minHeight: Theme.minTapTarget)
             assumptionNotes(inflation: inflation)
-            ActionButton(title: "Gebruik je beleggingen", symbol: "arrow.counterclockwise") { resetToPortfolio() }
+            ActionButton(title: "Gebruik je beleggingen", symbol: "arrow.counterclockwise") {
+                resetToPortfolio()
+                fieldEpoch += 1
+            }
         }
     }
 
     @ViewBuilder
     private func assumptionNotes(inflation: Double) -> some View {
         if inflationAdjusted {
-            PlanningFootnote("Bedragen zijn gecorrigeerd voor \(Fmt.percent(inflation)) inflatie per jaar. Je past dat aan in Instellingen.")
+            PlanningFootnote("Bedragen zijn gecorrigeerd voor \(Fmt.percent(inflation)) inflatie per jaar.")
+            ActionLink(title: "Inflatie aanpassen", symbol: "slider.horizontal.3", destination: .settings(.calculations))
         }
         if let note = startNote {
             PlanningFootnote(note)

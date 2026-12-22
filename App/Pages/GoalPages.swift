@@ -257,7 +257,8 @@ struct GoalDetailPage: View {
             facts.append("\(Fmt.percent(capped, digits: 0)) bereikt")
         }
         facts.append("Nu \(Fmt.euro(a.inputs.start))")
-        return AlbumHeader(symbol: goal.kind.symbol, hue: .mustard, title: goal.name, subtitle: goal.kind.title,
+        return AlbumHeader(symbol: goal.kind.symbol, hue: .mustard, title: goal.name,
+                           subtitle: goal.name == goal.kind.title ? nil : goal.kind.title,
                            figureLabel: "Benodigd", figure: a.inputs.target,
                            progress: hasTarget ? capped : nil, progressLabel: "Voortgang van dit doel",
                            facts: facts) {

@@ -33,6 +33,8 @@ private struct BufferPageContent: View {
     @State private var fillMonths: Double = 12
     @State private var didStart = false
     @State private var potMessage: String?
+    /// Loopt op als een knop het spaarbedrag invult: een veld met focus ververst zijn tekst anders niet.
+    @State private var fieldEpoch = 0
 
     var body: some View {
         let d = store.data
@@ -55,7 +57,11 @@ private struct BufferPageContent: View {
             .frame(maxWidth: Theme.readableWidth)
         }
         .onAppear { startOnce() }
-        .onChange(of: setup) { _, newValue in storedSetup = newValue.json }
+        .onChange(of: setup) { _, newValue in
+            storedSetup = newValue.json
+            // De melding noemt het oude doel; met een andere keuze klopt die niet meer.
+            potMessage = nil
+        }
     }
 
     // MARK: Begin en bindingen
@@ -287,6 +293,7 @@ private struct BufferPageContent: View {
         let rateText = Fmt.percent(d.settings.savingsRate)
         Card(title: "Hoe snel?", symbol: "hourglass", domain: .goals, subtitle: "Wat je spaart bepaalt de tijd") {
             NumberRow(title: "Sparen per maand", value: $monthlySaving)
+                .id(fieldEpoch)
             Toggle("Spaarrente meerekenen (\(rateText))", isOn: bind(\.useInterest))
                 .frame(minHeight: Theme.minTapTarget)
             if !d.salary.isMonthly {
@@ -295,10 +302,12 @@ private struct BufferPageContent: View {
             ActionGroup {
                 ActionButton(title: "Standaard bedrag", symbol: "arrow.uturn.backward") {
                     monthlySaving = defaultSaving
+                    fieldEpoch += 1
                 }
                 .disabled(isDefault)
                 ActionButton(title: "Neem benodigd bedrag over", symbol: "equal.circle") {
                     monthlySaving = r.monthlyNeeded
+                    fieldEpoch += 1
                 }
                 .disabled(!r.hasTarget || r.isFull)
             }
@@ -373,6 +382,9 @@ private struct BufferPageContent: View {
                 Label(potMessage, systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.positive)
+            }
+            if let existing {
+                ActionLink(title: "Open de spaarpot", symbol: "tray.full", destination: .pot(existing.id))
             }
         }
     }

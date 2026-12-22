@@ -29,6 +29,8 @@ struct TimelinePage: View {
 
     var body: some View {
         let months = months
+        // Eén keer voor de hele lijst: het eerste item van vandaag of later, alleen met het verleden in beeld.
+        let markerID = todayMarkerID(in: months)
         ListScaffold(title: TimelineText.pageTitle) {
             Section {
                 Picker("Periode", selection: $span) {
@@ -48,11 +50,11 @@ struct TimelinePage: View {
             ForEach(months) { month in
                 Section {
                     ForEach(month.items) { item in
-                        if showsTodayMarker(before: item, in: month) {
+                        if item.id == markerID {
                             TimelineTodayRow()
                         }
                         TimelineRow(item: item, today: todayDay) { open(item) }
-                            .modifier(TimelineItemMenu(item: item))
+                            .modifier(TimelineItemMenu(item: item, open: { open(item) }))
                     }
                 } header: {
                     SectionHeader(Fmt.month(month.month).capitalized)
@@ -62,15 +64,22 @@ struct TimelinePage: View {
     }
 
     /// De markering "Vandaag" staat vóór het eerste item van vandaag of later, alleen met het verleden in beeld.
-    private func showsTodayMarker(before item: TimelineItem, in month: TimelineMonth) -> Bool {
-        guard span == .all, !item.isPast else { return false }
+    private func todayMarkerID(in months: [TimelineMonth]) -> String? {
+        guard span == .all else { return nil }
         let allItems = months.flatMap(\.items)
-        return allItems.first(where: { !$0.isPast })?.id == item.id && allItems.contains(where: \.isPast)
+        guard allItems.contains(where: \.isPast) else { return nil }
+        return allItems.first(where: { !$0.isPast })?.id
     }
 
+    /// Een maandpagina opent op de maand van het item, Dag voor dag op de dag zelf.
     private func open(_ item: TimelineItem) {
         guard let destination = TimelinePage.destination(for: item.target) else { return }
-        if case .wageChange = destination {} else { router.showCurrentMonth(store.now) }
+        let day = item.day.date()
+        if destination == .cashflow, !item.isMonthOnly {
+            router.showDay(day)
+        } else {
+            router.showMonth(YearMonth(date: day))
+        }
         router.open(destination)
     }
 
@@ -154,12 +163,14 @@ private struct TimelineRow: View {
 /// Lang indrukken op een item: de pagina erachter openen, of de dag tonen in Dag voor dag.
 private struct TimelineItemMenu: ViewModifier {
     let item: TimelineItem
+    let open: () -> Void
 
     func body(content: Content) -> some View {
         if let destination = TimelinePage.destination(for: item.target) {
             let extra = destination == .cashflow || item.isMonthOnly
-                ? [] : [PageMenuAction(title: "Toon in Dag voor dag", symbol: "list.bullet.rectangle", destination: .cashflow)]
-            content.pageContextMenu(destination, showsCurrentMonth: true, extra: extra)
+                ? [] : [PageMenuAction(title: "Toon in Dag voor dag", symbol: "list.bullet.rectangle", destination: .cashflow,
+                                       day: item.day.date())]
+            content.pageContextMenu(destination, extra: extra, open: open)
         } else {
             content
         }

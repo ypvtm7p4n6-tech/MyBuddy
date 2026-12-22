@@ -306,10 +306,13 @@ private struct HomeHoldingPoster: View {
                    value: Fmt.euro(figures.value), destination: .holding(holding.id))
             .homeTileShape()
             .contextMenu {
-                Button { present(.updateValue(holding.id)) } label: {
-                    Label("Waarde bijwerken", systemImage: "arrow.triangle.2.circlepath")
+                // Een belegging die haar koers volgt werkt zichzelf bij, zoals op haar eigen pagina.
+                if !holding.isTracked {
+                    Button { present(.updateValue(holding.id)) } label: {
+                        Label("Waarde bijwerken", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    Divider()
                 }
-                Divider()
                 Button { present(.editHolding(holding.id)) } label: {
                     Label("Bewerken", systemImage: "pencil")
                 }

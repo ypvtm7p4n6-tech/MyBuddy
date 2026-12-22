@@ -268,20 +268,23 @@ struct ShelfCard<Content: View>: View {
     let hue: TileHue?
     let destination: Destination?
     let showsCurrentMonth: Bool
+    let day: Date?
     private let content: Content
     @Environment(\.colorSchemeContrast) private var contrast
 
-    init(hue: TileHue? = nil, destination: Destination? = nil, showsCurrentMonth: Bool = false,
+    /// `day`: opent Dag voor dag op die dag (`DestinationLink`).
+    init(hue: TileHue? = nil, destination: Destination? = nil, showsCurrentMonth: Bool = false, day: Date? = nil,
          @ViewBuilder content: () -> Content) {
         self.hue = hue
         self.destination = destination
         self.showsCurrentMonth = showsCurrentMonth
+        self.day = day
         self.content = content()
     }
 
     var body: some View {
         if let destination {
-            DestinationLink(destination: destination, showsCurrentMonth: showsCurrentMonth, zooms: true) { _ in
+            DestinationLink(destination: destination, showsCurrentMonth: showsCurrentMonth, day: day, zooms: true) { _ in
                 surface
             }
             .buttonStyle(TilePressStyle())

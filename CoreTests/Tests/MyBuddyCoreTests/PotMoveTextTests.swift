@@ -53,4 +53,9 @@ final class PotMoveTextTests: XCTestCase {
         XCTAssertEqual(PotMoveText.outsideTitle, "Nergens (uit je overzicht)")
         XCTAssertEqual(PotMoveText.bankTitle, "Bankrekening")
     }
+
+    func testTooMuchNoteNamesWhatIsInThePot() {
+        XCTAssertTrue(PotMoveText.tooMuchNote(balance: 120).contains(Fmt.euro(120)))
+        XCTAssertTrue(PotMoveText.tooMuchNote(balance: -5).contains(Fmt.euro(0)), "een pot onder nul heeft niets om op te nemen")
+    }
 }

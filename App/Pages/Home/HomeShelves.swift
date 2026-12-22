@@ -122,7 +122,7 @@ private struct HomeUpcomingTile: View {
 }
 
 /// Eén drukke dag: weekdag en datum, "Vandaag" of "Gepland", hoogstens drie gebeurtenissen met hun bedrag (met teken) en het
-/// saldo aan het eind van de dag. De hele kaart is één element voor VoiceOver en opent Dag voor dag op de huidige maand.
+/// saldo aan het eind van de dag. De hele kaart is één element voor VoiceOver en opent Dag voor dag op die dag, ook in de volgende maand.
 private struct HomeDayCard: View {
     let day: DayTotals
 
@@ -130,7 +130,7 @@ private struct HomeDayCard: View {
     private static let maxEvents = 3
 
     var body: some View {
-        ShelfCard(destination: .cashflow, showsCurrentMonth: true) {
+        ShelfCard(destination: .cashflow, day: day.date) {
             VStack(alignment: .leading, spacing: 8) {
                 header
                 events

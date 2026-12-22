@@ -79,6 +79,7 @@ struct HeroCarousel<Card: View>: View {
         .scrollPosition(id: current)
         .scrollIndicators(.hidden)
         .safeAreaPadding(.horizontal, margin)
+        .onAppear(perform: showSelection)
         .accessibilityAction(named: "Volgende pagina") { step(1) }
         .accessibilityAction(named: "Vorige pagina") { step(-1) }
     }
@@ -127,6 +128,17 @@ struct HeroCarousel<Card: View>: View {
     }
 
     // MARK: Bladeren
+
+    /// Een kaart die al gekozen is als de carrousel verschijnt (een iPad die van breed naar smal gaat): de stippen staan goed, maar
+    /// `scrollPosition` scrolt pas bij een verandering.
+    private func showSelection() {
+        guard currentIndex > 0 else { return }
+        let id = ids[currentIndex]
+        DispatchQueue.main.async {
+            current.wrappedValue = nil
+            DispatchQueue.main.async { current.wrappedValue = id }
+        }
+    }
 
     private func select(_ id: String) {
         current.wrappedValue = id

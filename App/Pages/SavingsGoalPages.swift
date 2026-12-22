@@ -333,7 +333,8 @@ private struct SavingsGoalPageContent: View {
         if draft.preset == .custom {
             NumberRow(title: "Rendement per jaar", value: binding(\.customRate), unit: .percent, maxDigits: 2)
         } else if draft.preset == .savings {
-            PlanningFootnote("De spaarrente komt uit Instellingen. Daar kun je hem aanpassen.")
+            PlanningFootnote("De spaarrente geldt voor de hele app.")
+            ActionLink(title: "Spaarrente aanpassen", symbol: "slider.horizontal.3", destination: .settings(.calculations))
         }
         Toggle("In koopkracht van vandaag", isOn: pickBinding(\.realTerms))
             .frame(minHeight: Theme.minTapTarget)

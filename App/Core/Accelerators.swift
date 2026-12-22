@@ -264,7 +264,7 @@ extension FinanceData {
             if extra >= 10 {
                 candidates.append(("hours", "Werk 2 uur extra per week",
                                    "Bij je uurloon van \(Fmt.euroExact(wage.hourlyRate)) levert dat ongeveer \(Fmt.euro(extra)) extra per maand op.",
-                                   "clock.badge.plus",
+                                   "briefcase",
                                    ScenarioChange(extraMonthly: extra)))
             }
         }
@@ -1179,7 +1179,7 @@ extension FinanceData {
         let detail = "per maand erbij, vanaf \(Fmt.month(current))"
         let wage = salarySettings(in: current)
         let rate = wage.mode == .hourly && wage.hourlyRate > 0 ? " Bij een uurloon van \(Fmt.euroExact(wage.hourlyRate))." : ""
-        run.add(symbol: "clock.badge.plus", title: "Extra inkomsten", old: nil, new: Fmt.euro(amount), detail: detail,
+        run.add(symbol: "briefcase", title: "Extra inkomsten", old: nil, new: Fmt.euro(amount), detail: detail,
                 sentence: "Extra inkomsten van \(Fmt.euro(amount)) \(detail), als \"\(name)\".\(rate)")
         for line in contribution.lines {
             run.add(symbol: line.symbol, title: line.title, old: line.oldValue, new: line.newValue, detail: line.detail,

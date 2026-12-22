@@ -57,12 +57,15 @@ struct PageScaffold<Content: View>: View {
 
 /// Een pagina van rijen (`List`) met swipe-acties: Inkomen, Uitgaven, Spaarpotten, Beleggingen, Doelen en Instellingen.
 /// De lijst staat op het kleurverloop van `BackdropGradient` en is niet breder dan `Theme.readableWidth`. In een debug-build scrolt hij naar de sectie
-/// uit `-mybuddy-scroll-to` (de koptekst van een `SectionHeader`).
+/// uit `-mybuddy-scroll-to` (de koptekst van een `SectionHeader`). Loopt `noticeCount` op, dan scrolt hij naar de melding bovenaan
+/// (`SettingsNotice`): anders zie je na een tik op een knop onderaan niet dat er iets gebeurde.
 struct ListScaffold<Content: View>: View {
     let title: String
     var large: Bool = false
+    var noticeCount: Int = 0
     @ViewBuilder var content: Content
     @Environment(\.backdropHue) private var backdropHue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `.large` bestaat alleen op iOS en iPadOS; op de Mac is de titel altijd inline.
     private var titleMode: ToolbarTitleDisplayMode {
@@ -90,6 +93,14 @@ struct ListScaffold<Content: View>: View {
             .background { BackdropGradient(hue: backdropHue) }
             .navigationTitle(title)
             .toolbarTitleDisplayMode(titleMode)
+            .onChange(of: noticeCount) { _, _ in
+                // Een ronde later: de rij met de melding moet er eerst zijn.
+                DispatchQueue.main.async {
+                    withAnimation(reduceMotion ? nil : Theme.motion) {
+                        proxy.scrollTo(SettingsNotice.scrollID, anchor: .top)
+                    }
+                }
+            }
             #if DEBUG
             .onAppear {
                 if let target = DebugLaunch.scrollTarget {
@@ -181,16 +192,19 @@ private struct PressedStyle: ButtonStyle {
 struct DestinationLink<Inner: View>: View {
     let destination: Destination
     let showsCurrentMonth: Bool
+    /// Opent Dag voor dag op de maand van deze dag en scrolt naar die dag (`router.showDay`).
+    let day: Date?
     /// Een tegel: de pagina zoomt uit het label (iOS), zoals in Apple TV en Apple Muziek. Een rij schuift gewoon in.
     let zooms: Bool
     let label: (Bool) -> Inner
     @Environment(Router.self) private var router
     @Environment(AppStore.self) private var store
 
-    init(destination: Destination, showsCurrentMonth: Bool = false, zooms: Bool = false,
+    init(destination: Destination, showsCurrentMonth: Bool = false, day: Date? = nil, zooms: Bool = false,
          @ViewBuilder label: @escaping (Bool) -> Inner) {
         self.destination = destination
         self.showsCurrentMonth = showsCurrentMonth
+        self.day = day
         self.zooms = zooms
         self.label = label
     }
@@ -198,7 +212,7 @@ struct DestinationLink<Inner: View>: View {
     var body: some View {
         if zooms {
             Button {
-                if showsCurrentMonth { router.showCurrentMonth(store.now) }
+                setMonth()
                 if !destination.isTabRoot { router.zoomRequest = destination }
                 router.open(destination)
             } label: {
@@ -206,9 +220,9 @@ struct DestinationLink<Inner: View>: View {
                     .zoomSource(destination)
             }
             .accessibilityAddTraits(.isLink)
-        } else if showsCurrentMonth {
+        } else if showsCurrentMonth || day != nil {
             Button {
-                router.showCurrentMonth(store.now)
+                setMonth()
                 router.open(destination)
             } label: {
                 label(true)
@@ -218,6 +232,14 @@ struct DestinationLink<Inner: View>: View {
             NavigationLink(value: destination) {
                 label(false)
             }
+        }
+    }
+
+    private func setMonth() {
+        if let day {
+            router.showDay(day)
+        } else if showsCurrentMonth {
+            router.showCurrentMonth(store.now)
         }
     }
 }
@@ -337,19 +359,21 @@ struct NavigationRow: View {
     let value: String?
     let subtitle: String?
     let destination: Destination
+    let showsCurrentMonth: Bool
 
     init(title: String, symbol: String? = nil, domain: AppDomain? = nil, value: String? = nil, subtitle: String? = nil,
-         destination: Destination) {
+         destination: Destination, showsCurrentMonth: Bool = false) {
         self.title = title
         self.symbol = symbol
         self.domain = domain
         self.value = value
         self.subtitle = subtitle
         self.destination = destination
+        self.showsCurrentMonth = showsCurrentMonth
     }
 
     var body: some View {
-        DestinationLink(destination: destination) { isButton in
+        DestinationLink(destination: destination, showsCurrentMonth: showsCurrentMonth) { isButton in
             HStack(spacing: 12) {
                 if let symbol {
                     SymbolBadge(symbol: symbol, color: domain?.color ?? Theme.textSecondary, size: 32)
@@ -357,7 +381,7 @@ struct NavigationRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                     if let subtitle {
                         Text(subtitle)
                             .font(.footnote)
@@ -376,7 +400,7 @@ struct NavigationRow: View {
                 if isButton {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(Theme.rowChevron)
                         .accessibilityHidden(true)
                 }
             }
@@ -572,7 +596,17 @@ private struct ActionLabel: View {
             Text(title)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, minHeight: Theme.minTapTarget)
+        .frame(maxWidth: .infinity, minHeight: actionLabelHeight)
+    }
+
+    /// De knopstijl legt zelf nog ruimte om het label (iOS, `.large`): samen ongeveer 50 punten, de hoogte van een grote knop bij
+    /// Apple en ruim boven het minimale raakdoel.
+    private var actionLabelHeight: CGFloat {
+        #if os(macOS)
+        return Theme.minTapTarget
+        #else
+        return 22
+        #endif
     }
 }
 

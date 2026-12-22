@@ -10,6 +10,7 @@ import Foundation
 /// `-mybuddy-demo -mybuddy-order home` (opent het blad "Volgorde aanpassen" van Home)
 /// `-mybuddy-demo -mybuddy-demo-verdelen` (voorbeelddata met een extra bedrag, extra overschrijfdag, bankdeel en een loonwijziging)
 /// `-mybuddy-demo -mybuddy-demo-hours` (uurloon met de uren uit een vaste demo-agenda "werken")
+/// `-mybuddy-demo -mybuddy-demo-empty` (een lege app, zoals na Alles wissen: de lege staat van elke pagina)
 /// `-mybuddy-demo -mybuddy-settings` (pusht Instellingen op de huidige stapel; op de Mac het Settings-venster)
 /// `-mybuddy-demo -mybuddy-demo-holding only-invested` (een belegging zonder waarde-updates, zie `DemoHoldingScenario`)
 /// `-mybuddy-demo -mybuddy-scroll-to <sectiekop>` (een lijstpagina scrolt naar die sectie)
@@ -60,6 +61,7 @@ enum DebugLaunch {
 
     @MainActor
     static func apply(to router: Router, store: AppStore) {
+        if arguments.contains("-mybuddy-demo-empty") { store.eraseEverything() }
         if arguments.contains("-mybuddy-demo-verdelen") {
             store.mutate { data in
                 data = FinanceData.sampleWithDistribution(now: Date())

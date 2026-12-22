@@ -66,6 +66,8 @@ struct BankPage: View {
     @State private var selection: BankSection
     @State private var sheet: BankSheet?
     @Environment(AppStore.self) private var store
+    @Environment(Router.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(section: BankSection = .balance) {
         startSection = section
@@ -92,7 +94,21 @@ struct BankPage: View {
             .onChange(of: startSection) { _, newSection in
                 selection = newSection
             }
+            .task(id: router.focusDay) { await scrollToFocusDay(proxy) }
         }
+    }
+
+    /// Kwam je hier via een dag (een dagkaart op Home, een item op de Tijdlijn), dan scrolt de lijst naar die dag. De kop van een
+    /// dag is ook zijn id (`SectionHeader`). Even wachten: de lijst van die maand moet er eerst staan.
+    private func scrollToFocusDay(_ proxy: ScrollViewProxy) async {
+        guard startSection == .days, let day = router.focusDay else { return }
+        selection = .days
+        try? await Task.sleep(nanoseconds: 450_000_000)
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : Theme.motion) {
+            proxy.scrollTo(DayText.weekdayShort(day), anchor: .top)
+        }
+        router.focusDay = nil
     }
 
     // MARK: Onderdelen

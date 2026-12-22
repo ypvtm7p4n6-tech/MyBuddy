@@ -6,19 +6,22 @@ import SwiftUI
 // met "Openen" en wat er bij die pagina handig is. Voor een maandpagina ook "Vorige maand bekijken"; een aanroeper kan extra regels
 // meegeven (de Tijdlijn: "Toon in Dag voor dag"). Elke actie loopt via de router, zoals een gewone tik.
 
-/// Een extra regel in het contextmenu: een titel, een symbool en de pagina die hij opent.
+/// Een extra regel in het contextmenu: een titel, een symbool en de pagina die hij opent. Met `day` opent Dag voor dag op die dag.
 struct PageMenuAction: Identifiable {
     let title: String
     let symbol: String
     let destination: Destination
+    var day: Date? = nil
     var id: String { title }
 }
 
 extension View {
     /// Lang indrukken toont een voorbeeld van `destination` met "Openen" (en de extra regels). `showsCurrentMonth`: een maandpagina
-    /// opent op de huidige maand, zoals een tik op de rij.
-    func pageContextMenu(_ destination: Destination, showsCurrentMonth: Bool = false, extra: [PageMenuAction] = []) -> some View {
-        modifier(PageContextMenuModifier(destination: destination, showsCurrentMonth: showsCurrentMonth, extra: extra))
+    /// opent op de huidige maand, zoals een tik op de rij. `open`: wat "Openen" doet als dat meer is dan de pagina openen (de
+    /// Tijdlijn opent de maand van het item); dan staat "Vorige maand bekijken" er niet.
+    func pageContextMenu(_ destination: Destination, showsCurrentMonth: Bool = false, extra: [PageMenuAction] = [],
+                         open: (() -> Void)? = nil) -> some View {
+        modifier(PageContextMenuModifier(destination: destination, showsCurrentMonth: showsCurrentMonth, extra: extra, open: open))
     }
 }
 
@@ -26,6 +29,7 @@ private struct PageContextMenuModifier: ViewModifier {
     let destination: Destination
     let showsCurrentMonth: Bool
     let extra: [PageMenuAction]
+    let open: (() -> Void)?
     @Environment(Router.self) private var router
     @Environment(AppStore.self) private var store
 
@@ -33,7 +37,8 @@ private struct PageContextMenuModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            PageMenuItems(destination: destination, showsCurrentMonth: showsCurrentMonth, extra: extra, router: router, store: store)
+            PageMenuItems(destination: destination, showsCurrentMonth: showsCurrentMonth, extra: extra, open: open,
+                          router: router, store: store)
         } preview: {
             PageMenuPreview(symbol: info?.symbol ?? Breadcrumbs.symbol(of: destination),
                             hue: info?.hue ?? .olive,
@@ -48,15 +53,20 @@ struct PageMenuItems: View {
     let destination: Destination
     let showsCurrentMonth: Bool
     var extra: [PageMenuAction] = []
+    var open: (() -> Void)? = nil
     let router: Router
     let store: AppStore
 
     private var isMonthPage: Bool {
-        PageCatalog.info(destination)?.section == .month && destination != .flow
+        open == nil && PageCatalog.info(destination)?.section == .month && destination != .flow
     }
 
     var body: some View {
         Button {
+            if let open {
+                open()
+                return
+            }
             if showsCurrentMonth { router.showCurrentMonth(store.now) }
             router.open(destination)
         } label: {
@@ -64,8 +74,7 @@ struct PageMenuItems: View {
         }
         if isMonthPage {
             Button {
-                router.showCurrentMonth(store.now)
-                router.focusMonth = store.now.adding(-1)
+                router.showMonth(store.now.adding(-1))
                 router.open(destination)
             } label: {
                 Label("Vorige maand bekijken", systemImage: "calendar.badge.minus")
@@ -73,7 +82,11 @@ struct PageMenuItems: View {
         }
         ForEach(extra) { action in
             Button {
-                router.showCurrentMonth(store.now)
+                if let day = action.day {
+                    router.showDay(day)
+                } else {
+                    router.showCurrentMonth(store.now)
+                }
                 router.open(action.destination)
             } label: {
                 Label(action.title, systemImage: action.symbol)

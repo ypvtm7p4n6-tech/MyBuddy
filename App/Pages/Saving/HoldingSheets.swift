@@ -395,6 +395,8 @@ struct HoldingEditSheet: View {
         guard q.count >= 2 else {
             results = []
             searchError = nil
+            // Een zoekopdracht die hierdoor stopt, zet "Zoeken…" zelf niet meer uit.
+            searching = false
             return
         }
         try? await Task.sleep(nanoseconds: 400_000_000)

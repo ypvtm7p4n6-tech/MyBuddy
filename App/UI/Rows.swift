@@ -48,7 +48,8 @@ struct MediaRowLabel: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.body)
-                .foregroundStyle(.primary)
+                // `Color.primary` en niet `.primary`: in een knop (een maandpagina) wordt `.primary` de accentkleur.
+                .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.leading)
             if let subtitle {
                 Text(subtitle)
@@ -96,7 +97,7 @@ struct MediaRowLabel: View {
         if showsChevron {
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.rowChevron)
                 .accessibilityHidden(true)
         }
     }

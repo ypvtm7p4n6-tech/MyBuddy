@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.cloudAccount) private var cloud
     @Environment(\.syncController) private var sync
+    @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
 
     var body: some View {
         ListScaffold(title: "Instellingen", large: true) {
@@ -36,7 +37,7 @@ struct SettingsView: View {
         Section {
             SettingsLinkRow(page: .calculations, subtitle: calculationsSummary)
             SettingsLinkRow(page: .workHours, subtitle: WorkText.settingsSummary(store.data))
-            SettingsLinkRow(page: .notifications, subtitle: ReminderText.summary(ReminderStore.load()))
+            SettingsLinkRow(page: .notifications, subtitle: ReminderText.summary(reminders?.settings ?? ReminderStore.load()))
             SettingsLinkRow(page: .prices, subtitle: pricesSummary)
         }
     }

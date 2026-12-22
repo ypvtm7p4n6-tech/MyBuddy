@@ -137,8 +137,11 @@ struct SettingsActionLabel: View {
     }
 }
 
-/// Een melding bovenaan een lijstpagina: een `NoticeCard` zonder de rijachtergrond van de lijst eromheen.
+/// Een melding bovenaan een lijstpagina: een `NoticeCard` zonder de rijachtergrond van de lijst eromheen. `ListScaffold` scrolt
+/// ernaartoe als zijn `noticeCount` oploopt.
 struct SettingsNotice: View {
+    static let scrollID = "settings-notice"
+
     let text: String
     var symbol: String = "info.circle.fill"
     var actionTitle: String? = nil
@@ -149,6 +152,7 @@ struct SettingsNotice: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
+            .id(SettingsNotice.scrollID)
     }
 }
 

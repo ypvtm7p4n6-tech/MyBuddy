@@ -58,7 +58,9 @@ extension FinanceData {
                     value = value * (1 + monthlyGrowth) + monthlyDeposit
                     invested += monthlyDeposit
                 }
-                list.append(ValueSnapshot(date: m.firstDay.addingTimeInterval(14 * 86_400), value: value.cents, invested: invested.cents))
+                // De 15e, maar in de huidige maand niet later dan nu: een waarde-update kan niet in de toekomst liggen.
+                let date = min(m.firstDay.addingTimeInterval(14 * 86_400), max(now, m.firstDay))
+                list.append(ValueSnapshot(date: date, value: value.cents, invested: invested.cents))
             }
             return list
         }

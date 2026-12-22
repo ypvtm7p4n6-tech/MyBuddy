@@ -43,7 +43,7 @@ struct StartDatePage: View {
     }
 
     var body: some View {
-        ListScaffold(title: StartDateText.pageTitle) {
+        ListScaffold(title: StartDateText.pageTitle, noticeCount: successCount) {
             if let notice {
                 SettingsNotice(text: notice, symbol: "checkmark.circle.fill")
             }

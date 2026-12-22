@@ -95,8 +95,12 @@ struct PotEntrySheet: View {
         let warning = StartDateText.entryBeforeStartWarning(store.data, at: store.today)
         let move = moveFooter
         let bank = bankUnknownNote
-        if action == .setBalance || warning != nil || move != nil || bank != nil {
+        let tooMuch = tooMuchNote
+        if action == .setBalance || warning != nil || move != nil || bank != nil || tooMuch != nil {
             VStack(alignment: .leading, spacing: 6) {
+                if let tooMuch {
+                    MonthWarningLine(text: tooMuch)
+                }
                 if action == .setBalance {
                     Text("Het verschil wordt als correctie in de geschiedenis gezet.")
                 }
@@ -113,9 +117,23 @@ struct PotEntrySheet: View {
         }
     }
 
-    /// Wat er met het bedrag gebeurt, zodra er een bedrag is (`PotMoveText.footer`).
+    /// Waarom Bewaar uit staat: er kan niet meer uit een pot dan erin zit.
+    private var tooMuchNote: String? {
+        let sourceID: UUID
+        switch action {
+        case .withdraw, .transfer: sourceID = pot.id
+        case .deposit:
+            guard case .pot(let other) = end else { return nil }
+            sourceID = other
+        case .setBalance: return nil
+        }
+        let balance = store.data.potBalanceNow(sourceID, current: store.now, today: store.today)
+        return amount > balance + 0.005 ? PotMoveText.tooMuchNote(balance: balance) : nil
+    }
+
+    /// Wat er met het bedrag gebeurt, zodra er een bedrag is dat kan (`PotMoveText.footer`).
     private var moveFooter: String? {
-        guard movesMoney, amount > 0 else { return nil }
+        guard movesMoney, amount > 0, tooMuchNote == nil else { return nil }
         return PotMoveText.footer(direction, end: end, amount: amount, in: store.data)
     }
 
